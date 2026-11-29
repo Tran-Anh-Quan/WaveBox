@@ -70,6 +70,33 @@ class ApiClient {
     return _decode(res);
   }
 
+  /// Tải file nhị phân (Multipart / form-data) lên Backend
+  Future<dynamic> uploadMultipart({
+    required String path,
+    required List<int> fileBytes,
+    required String filename,
+    String fileField = 'file',
+    Map<String, String>? fields,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final req = http.MultipartRequest('POST', uri);
+    if (_jwt != null && _jwt!.isNotEmpty) {
+      req.headers['Authorization'] = 'Bearer $_jwt';
+    }
+    if (fields != null) {
+      req.fields.addAll(fields);
+    }
+    req.files.add(http.MultipartFile.fromBytes(
+      fileField,
+      fileBytes,
+      filename: filename,
+    ));
+
+    final streamedResponse = await req.send().timeout(const Duration(minutes: 2));
+    final res = await http.Response.fromStream(streamedResponse);
+    return _decode(res);
+  }
+
   void dispose() => _client.close();
 
   dynamic _decode(http.Response res) {

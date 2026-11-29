@@ -16,6 +16,7 @@ import '../services/download_service.dart';
 import '../services/library_service.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/ui_kit.dart';
+import 'admin_screen.dart';
 import 'catalog_detail.dart';
 import 'favorites_screen.dart';
 import 'player_screen.dart';
@@ -38,11 +39,14 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Song> _deviceSongs = [];
   List<Song> _picked = [];
   List<Song> _onlineSongs = [];
+  List<Song> _downloadedSongs = [];
   Set<int> _favIds = {};
   List<Genre> _genres = [];
   int? _genreFilter;
   bool _loading = true;
   String _status = '';
+  ConnectivityService? _conn;
+  bool _lastOnline = true;
 
   // ---------------------------------------------------------------------------
   // Cache các Future cho FutureBuilder.
@@ -73,40 +77,118 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _fetchOnline());
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final conn = context.read<ConnectivityService>();
+    if (_conn != conn) {
+      _conn?.removeListener(_onConnectivityChanged);
+      _conn = conn;
+      _lastOnline = conn.isOnline;
+      conn.addListener(_onConnectivityChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    _conn?.removeListener(_onConnectivityChanged);
+    super.dispose();
+  }
+
+  void _onConnectivityChanged() {
+    final nowOnline = _conn?.isOnline ?? false;
+    if (nowOnline && !_lastOnline) {
+      _fetchOnline();
+    }
+    _lastOnline = nowOnline;
+    if (mounted) {
+      setState(() {
+        _invalidateLists();
+      });
+    }
+  }
+
+  int _genreIdFromString(dynamic rawGenre, int fallbackId) {
+    if (rawGenre is num) return rawGenre.toInt();
+    final name = rawGenre?.toString().trim().toLowerCase() ?? '';
+    if (name.isNotEmpty) {
+      for (final g in _genres) {
+        if (g.name.toLowerCase() == name) return g.id;
+      }
+      if (name.contains('pop')) return 1;
+      if (name.contains('ballad')) return 2;
+      if (name.contains('edm')) return 3;
+      if (name.contains('r&b')) return 4;
+      if (name.contains('hip') || name.contains('rap')) return 5;
+      if (name.contains('rock')) return 6;
+      if (name.contains('acoustic')) return 7;
+      if (name.contains('indie')) return 8;
+    }
+    return (fallbackId % 6) + 1;
+  }
+
   Future<void> _fetchOnline() async {
+    final online = _conn?.isOnline ?? context.read<ConnectivityService>().isOnline;
+    if (!online) return;
+
+    final downloaded = await _db.getDownloadedSongs();
+    final downloadedIds = {for (final s in downloaded) s.id};
+
+    final valid = <Song>[];
     try {
       final api = context.read<ApiClient>();
       final repo = SongRepository(local: _lib, db: _db, api: api);
-      final raw = await repo.fetchOnlineSongs().timeout(const Duration(seconds: 6));
-      if (raw.isEmpty) return;
-      final mapped = <Song>[];
-      var i = 0;
-      for (final e in raw) {
-        if (e is! Map) continue;
-        i++;
-        mapped.add(Song(
-          id: (e['id'] as num?)?.toInt() ?? (910000 + i),
-          title: '${e['title'] ?? 'Bài online $i'}',
-          artist: '${(e['artist'] is Map ? e['artist']['name'] : e['artist']) ?? 'Unknown Artist'}',
-          album: '${(e['album'] is Map ? e['album']['title'] : e['album']) ?? ''}',
-          data: '${e['streamUrl'] ?? e['url'] ?? ''}',
-          durationMs: (e['durationMs'] as num?)?.toInt() ?? 0,
-          artUri: e['coverUrl'] as String?,
-          isOnline: true,
-          genreId: (e['genreId'] as num?)?.toInt() ?? ((910000 + i) % 6) + 1,
-          format: 'mp3',
-        ));
-      }
-      final valid = mapped.where((s) => s.data.isNotEmpty).toList();
-      if (valid.isEmpty) return;
-      await _db.upsertSongsCache(valid);
-      if (mounted) {
-        setState(() {
-          _onlineSongs = valid;
-          _invalidateLists();
-        });
+      final raw = await repo.fetchOnlineSongs();
+      if (raw.isNotEmpty) {
+        var i = 0;
+        for (final e in raw) {
+          if (e is! Map) continue;
+          i++;
+          final rawId = (e['id'] as num?)?.toInt();
+          final id = rawId == null ? (910000 + i) : (rawId < 900000 ? 920000 + rawId : rawId);
+          final stream = '${e['streamUrl'] ?? e['url'] ?? ''}';
+          if (stream.isEmpty) continue;
+          valid.add(Song(
+            id: id,
+            title: '${e['title'] ?? 'Bài online $i'}',
+            artist: '${(e['artist'] is Map ? e['artist']['name'] : e['artist']) ?? 'Unknown Artist'}',
+            album: '${(e['album'] is Map ? e['album']['title'] : e['album']) ?? 'Cloud'}',
+            data: stream,
+            durationMs: (e['durationMs'] as num?)?.toInt() ?? 0,
+            artUri: e['coverUrl'] as String?,
+            isOnline: true,
+            isDownloaded: downloadedIds.contains(id),
+            fileSize: (e['fileSize'] as num?)?.toInt() ?? 0,
+            genreId: _genreIdFromString(e['genreId'] ?? e['genre'], id),
+            format: '${e['format'] ?? 'mp3'}',
+          ));
+        }
       }
     } catch (_) {}
+
+    if (valid.isEmpty) {
+      final cachedOnline = await _db.getOnlineCachedSongs();
+      if (cachedOnline.isNotEmpty) {
+        valid.addAll(cachedOnline.map(
+          (s) => s.copyWith(isDownloaded: downloadedIds.contains(s.id)),
+        ));
+      } else {
+        valid.addAll(LibraryService.sampleTracks.map(
+          (s) => s.copyWith(isDownloaded: downloadedIds.contains(s.id)),
+        ));
+      }
+    }
+
+    if (valid.isNotEmpty) {
+      await _db.upsertSongsCache(valid);
+    }
+    if (mounted) {
+      setState(() {
+        _downloadedSongs = downloaded;
+        _onlineSongs = valid;
+        _invalidateLists();
+      });
+    }
   }
 
   Future<void> _refresh() async {
@@ -118,19 +200,22 @@ class _HomeScreenState extends State<HomeScreen> {
     final songs = await _lib.loadDeviceSongs();
     final favs = await _db.getFavoriteIds();
     final genres = await _db.getGenres();
+    final downloaded = await _db.getDownloadedSongs();
     await _db.upsertSongsCache(songs);
     if (!mounted) return;
     setState(() {
       _deviceSongs = songs;
+      _downloadedSongs = downloaded;
       _favIds = favs;
       _genres = genres;
       _loading = false;
       _invalidateLists();
       _status = songs.isEmpty
-          ? 'Chưa thấy nhạc trên máy — thử "Chọn file" hoặc nghe nhạc mẫu online.'
+          ? 'Chưa thấy nhạc trên máy — thử "Chọn file" hoặc nghe nhạc trên Cloud.'
           : 'Tìm thấy ${songs.length} bài trên thiết bị';
     });
     _refreshLists();
+    await _fetchOnline();
   }
 
   // ---------------------------------------------------------------------------
@@ -144,6 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<Song>? _cAll;
   List<Song>? _cLocalOnly;
+  List<Song>? _cOfflineSongs;
   List<Song>? _cFiltered;
   List<Song>? _cFilteredLocal;
   Map<String, List<Song>>? _cByArtist;
@@ -152,23 +238,52 @@ class _HomeScreenState extends State<HomeScreen> {
   void _invalidateLists() {
     _cAll = null;
     _cLocalOnly = null;
+    _cOfflineSongs = null;
     _cFiltered = null;
     _cFilteredLocal = null;
     _cByArtist = null;
     _cByAlbum = null;
   }
 
-  List<Song> get _all => _cAll ??= [..._picked, ..._deviceSongs, ..._onlineSongs];
+  bool get _isOnline => _conn?.isOnline ?? true;
 
   List<Song> get _localOnly => _cLocalOnly ??= [..._picked, ..._deviceSongs];
+
+  List<Song> get _offlineSongs {
+    if (_cOfflineSongs != null) return _cOfflineSongs!;
+    final ids = <int>{};
+    final out = <Song>[];
+    for (final s in [..._picked, ..._deviceSongs, ..._downloadedSongs]) {
+      if (ids.add(s.id)) out.add(s);
+    }
+    return _cOfflineSongs = out;
+  }
+
+  List<Song> get _all {
+    if (_cAll != null) return _cAll!;
+    if (!_isOnline) {
+      return _cAll = _offlineSongs;
+    }
+    final ids = <int>{};
+    final out = <Song>[];
+    // Khi online ưu tiên nhạc Cloud lên trước
+    for (final s in [..._onlineSongs, ..._picked, ..._deviceSongs]) {
+      if (ids.add(s.id)) out.add(s);
+    }
+    return _cAll = out;
+  }
+
+  List<Song> get _filteredOnline => _genreFilter == null
+      ? _onlineSongs
+      : _onlineSongs.where((s) => s.genreId == _genreFilter).toList();
 
   List<Song> get _filtered {
     final cached = _cFiltered;
     if (cached != null) return cached;
-    final base = _localOnly;
+    final source = _isOnline ? _all : _offlineSongs;
     final result = _genreFilter == null
-        ? [...base, ..._onlineSongs]
-        : _all.where((s) => s.genreId == _genreFilter).toList();
+        ? source
+        : source.where((s) => s.genreId == _genreFilter).toList();
     _cFiltered = result;
     return result;
   }
@@ -228,6 +343,20 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     });
     _refreshLists();
+  }
+
+  Future<void> _openLogin() async {
+    final wasLoggedIn = context.read<AuthViewModel>().isLoggedIn;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+    );
+    if (!mounted) return;
+    final nowLoggedIn = context.read<AuthViewModel>().isLoggedIn;
+    if (nowLoggedIn && !wasLoggedIn) {
+      await context.read<SyncService>().restoreFromCloud();
+    }
+    if (mounted) await _refresh();
   }
 
   void _openDetail(Song s) async {
@@ -292,18 +421,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: dark
-              ? AppTheme.headerGradient
-              : const LinearGradient(
-                  colors: [Color(0xFFEDE9FE), Color(0xFFF6F3FF)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.center,
-                ),
-        ),
-        child: SafeArea(
+    return AuroraBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
               : IndexedStack(
@@ -316,77 +437,156 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
         ),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MiniPlayer(
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const PlayerScreen())),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                color: dark
+                    ? const Color(0xFF0C0818).withOpacity(0.92)
+                    : Colors.white.withOpacity(0.94),
+                border: Border(
+                  top: BorderSide(
+                    color: dark
+                        ? Colors.white.withOpacity(0.08)
+                        : Colors.black.withOpacity(0.06),
+                  ),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _navItem(0, Icons.home_outlined, Icons.home_rounded, 'Khám phá', dark),
+                      _navItem(1, Icons.library_music_outlined, Icons.library_music_rounded, 'Thư viện', dark),
+                      _navItem(2, Icons.queue_music_outlined, Icons.queue_music_rounded, 'Playlist', dark),
+                      _navItem(3, Icons.person_outline_rounded, Icons.person_rounded, 'Cá nhân', dark),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          MiniPlayer(
-            onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const PlayerScreen())),
-          ),
-          NavigationBar(
-            selectedIndex: _nav,
-            onDestinationSelected: (i) {
-              if (i == 2) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => PlaylistsScreen(allSongs: _all)),
-                ).then((_) => _refresh());
-                return;
-              }
-              setState(() => _nav = i);
-            },
-            destinations: const [
-              NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
-                  label: 'Khám phá'),
-              NavigationDestination(
-                  icon: Icon(Icons.library_music_outlined),
-                  selectedIcon: Icon(Icons.library_music),
-                  label: 'Thư viện'),
-              NavigationDestination(
-                  icon: Icon(Icons.queue_music_outlined),
-                  selectedIcon: Icon(Icons.queue_music),
-                  label: 'Playlist'),
-              NavigationDestination(
-                  icon: Icon(Icons.person_outline),
-                  selectedIcon: Icon(Icons.person),
-                  label: 'Cá nhân'),
-            ],
-          ),
-        ],
+    );
+  }
+
+  Widget _navItem(int index, IconData icon, IconData selectedIcon, String label, bool dark) {
+    final selected = _nav == index;
+    const activeColor = Color(0xFFEC4899);
+    final inactiveColor = dark ? Colors.white60 : Colors.black54;
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => setState(() => _nav = index),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              selected ? selectedIcon : icon,
+              size: 24,
+              color: selected ? activeColor : inactiveColor,
+              shadows: selected
+                  ? [
+                      Shadow(
+                        color: activeColor.withOpacity(0.55),
+                        blurRadius: 14,
+                      ),
+                    ]
+                  : null,
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? activeColor : inactiveColor,
+              ),
+            ),
+            const SizedBox(height: 3),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: selected ? 5 : 0,
+              height: selected ? 5 : 0,
+              decoration: BoxDecoration(
+                color: activeColor,
+                shape: BoxShape.circle,
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: activeColor.withOpacity(0.8),
+                          blurRadius: 8,
+                        ),
+                      ]
+                    : null,
+              ),
+            ),
+          ],
+        ),
       ),
-      floatingActionButton: _nav == 1
-          ? FloatingActionButton.extended(
-              onPressed: _pickFiles,
-              icon: const Icon(Icons.folder_open_rounded),
-              label: const Text('Chọn file'),
-            )
-          : null,
     );
   }
 
   Widget _homeTab() {
-    final trending = [..._all].take(6).toList();
+    final online = context.watch<ConnectivityService>().isOnline;
+    final showcase = online
+        ? (_filteredOnline.isNotEmpty ? _filteredOnline : _filtered).take(8).toList()
+        : _filtered.take(8).toList();
+    final gridItems = _filtered;
+
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(child: _header()),
+        if (!online)
+          SliverToBoxAdapter(
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.orange.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.orange.withOpacity(0.3)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.wifi_off_rounded, color: Colors.orangeAccent, size: 18),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Đang ngoại tuyến — Chỉ hiển thị nhạc trên máy & bài hát đã tải.',
+                      style: TextStyle(fontSize: 12, color: Colors.orangeAccent),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         SliverToBoxAdapter(child: _searchBar()),
         SliverToBoxAdapter(child: _genreChips()),
         SliverToBoxAdapter(
           child: SectionHeader(
-            title: 'Thịnh hành',
-            subtitle: 'Bảng xếp hạng và gợi ý dành cho bạn',
+            title: online ? 'Nhạc trên Cloud' : 'Nhạc ngoại tuyến',
+            subtitle: online
+                ? 'Phát trực tuyến từ Backblaze B2 & Cloud'
+                : 'Bài hát có sẵn trên thiết bị & đã tải',
             onSeeAll: () => setState(() => _nav = 1),
           ),
         ),
-        SliverToBoxAdapter(child: _trendingList(trending)),
+        SliverToBoxAdapter(child: _trendingList(showcase)),
         SliverToBoxAdapter(
-          child: const SectionHeader(
-            title: 'Mới phát hành',
-            subtitle: 'Khám phá theo chủ đề',
+          child: SectionHeader(
+            title: online ? 'Mới phát hành & Khám phá' : 'Có thể nghe ngay khi Offline',
+            subtitle: online ? 'Nhạc Cloud và thư viện của bạn' : 'Nhạc máy & bản đã tải về',
           ),
         ),
         SliverPadding(
@@ -400,10 +600,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             delegate: SliverChildBuilderDelegate(
               (context, i) {
-                final s = _filtered[i % _filtered.length];
-                return _songCard(s, i);
+                final s = gridItems[i];
+                return _songCard(s, i, sourceList: gridItems);
               },
-              childCount: _filtered.isEmpty ? 0 : 6,
+              childCount: gridItems.length > 6 ? 6 : gridItems.length,
             ),
           ),
         ),
@@ -412,7 +612,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _header() {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final online = context.watch<ConnectivityService>().isOnline;
     final hour = DateTime.now().hour;
     final greet = hour < 11
         ? 'Chào buổi sáng'
@@ -439,18 +639,49 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: Color(0xFFA78BFA))),
                 Text('$greet, nghe gì nào?',
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Icon(
+                      online ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
+                      size: 13,
+                      color: online ? Colors.greenAccent : Colors.orangeAccent,
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        online
+                            ? 'Online • Cloud (${_onlineSongs.length} bài)'
+                            : 'Offline • Nhạc máy (${_offlineSongs.length} bài)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: online ? Colors.greenAccent : Colors.orangeAccent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
+          if (context.watch<AuthViewModel>().isAdmin)
+            IconButton(
+              icon: const Icon(Icons.admin_panel_settings_rounded, color: Colors.amberAccent),
+              tooltip: 'Admin Portal (Tải nhạc lên Cloud)',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AdminScreen()),
+                ).then((_) => _refresh());
+              },
+            ),
           IconButton(
             icon: const Icon(Icons.account_circle_outlined),
             tooltip: 'Tài khoản',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-              ).then((_) => _refresh());
-            },
+            onPressed: _openLogin,
           ),
           IconButton(
             icon: Icon(widget.dark
@@ -470,22 +701,35 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _searchBar() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => SearchScreen(songs: _all)),
         ),
-        child: const IgnorePointer(
-          child: TextField(
-            enabled: false,
-            decoration: InputDecoration(
-              prefixIcon: Icon(Icons.search_rounded),
-              hintText: 'Bài hát, nghệ sĩ, album...',
-              suffixIcon: Icon(Icons.mic_outlined),
-            ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          decoration: AppTheme.softCard(context, radius: 18),
+          child: Row(
+            children: [
+              Icon(Icons.search_rounded,
+                  size: 21, color: dark ? Colors.white60 : Colors.black54),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Bài hát, nghệ sĩ, album...',
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    color: dark ? Colors.white.withOpacity(0.5) : Colors.black45,
+                  ),
+                ),
+              ),
+              Icon(Icons.mic_outlined,
+                  size: 20, color: dark ? Colors.white60 : Colors.black54),
+            ],
           ),
         ),
       ),
@@ -494,10 +738,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _genreChips() {
     return SizedBox(
-      height: 48,
+      height: 50,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
         children: [
           _chip('Tất cả', _genreFilter == null, () {
             setState(() {
@@ -512,22 +756,82 @@ class _HomeScreenState extends State<HomeScreen> {
                 _invalidateLists();
               });
             }),
-          _chip('Video MP4', false, () {
-            Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const VideoScreen()));
-          }),
+          _chip(
+            'Video MP4',
+            false,
+            () {
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const VideoScreen()));
+            },
+            icon: Icons.play_circle_outline_rounded,
+          ),
         ],
       ),
     );
   }
 
-  Widget _chip(String label, bool selected, VoidCallback onTap) {
+  Widget _chip(String label, bool selected, VoidCallback onTap, {IconData? icon}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) => onTap(),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
+            decoration: selected
+                ? BoxDecoration(
+                    gradient: AppTheme.brandGradient,
+                    borderRadius: BorderRadius.circular(999),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFEC4899).withOpacity(0.35),
+                        blurRadius: 12,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  )
+                : BoxDecoration(
+                    color: dark
+                        ? Colors.white.withOpacity(0.07)
+                        : Colors.white.withOpacity(0.85),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: dark
+                          ? Colors.white.withOpacity(0.14)
+                          : Colors.black.withOpacity(0.08),
+                    ),
+                  ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(
+                    icon,
+                    size: 15,
+                    color: selected
+                        ? Colors.white
+                        : (dark ? Colors.white70 : Colors.black87),
+                  ),
+                  const SizedBox(width: 5),
+                ],
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected
+                        ? Colors.white
+                        : (dark ? Colors.white.withOpacity(0.85) : Colors.black87),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -543,18 +847,18 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: songs.length,
         separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (_, i) => _songCard(songs[i], i, width: 156),
+        itemBuilder: (_, i) => _songCard(songs[i], i, width: 156, sourceList: songs),
       ),
     );
   }
 
-  Widget _songCard(Song s, int i, {double width = double.infinity}) {
+  Widget _songCard(Song s, int i, {double width = double.infinity, List<Song>? sourceList}) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final fav = _favIds.contains(s.id);
+    final playSource = sourceList ?? (_filtered.isEmpty ? _all : _filtered);
     return InkWell(
       borderRadius: BorderRadius.circular(20),
-      onTap: () => _playList(_filtered.isEmpty ? _all : _filtered,
-          i % (_filtered.isEmpty ? _all.length : _filtered.length)),
+      onTap: () => _playList(playSource, i % playSource.length),
       child: Container(
         width: width == double.infinity ? null : width,
         padding: const EdgeInsets.all(12),
@@ -569,6 +873,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   const Center(
                       child: Icon(Icons.music_note_rounded, color: Colors.white, size: 40)),
+                  if (s.artUri != null && s.artUri!.isNotEmpty && _isOnline)
+                    Positioned.fill(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.network(
+                          s.artUri!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
                   Positioned(
                     left: 8,
                     top: 8,
@@ -619,21 +934,54 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _libraryTab() {
+    final online = context.watch<ConnectivityService>().isOnline;
+    const labels = ['Nhạc Cloud', 'Bài hát máy', 'Đã tải', 'Nghệ sĩ', 'Album'];
     return DefaultTabController(
-      length: 4,
+      length: labels.length,
       child: Column(
         children: [
           const SizedBox(height: 8),
-          const TabBar(isScrollable: true, tabs: [
-            Tab(text: 'Bài hát máy'),
-            Tab(text: 'Đã tải'),
-            Tab(text: 'Nghệ sĩ'),
-            Tab(text: 'Album'),
-          ]),
+          Builder(
+            builder: (ctx) {
+              final ctrl = DefaultTabController.of(ctx);
+              return AnimatedBuilder(
+                animation: ctrl,
+                builder: (_, __) => SizedBox(
+                  height: 50,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                    itemCount: labels.length,
+                    itemBuilder: (_, i) => _chip(
+                      labels[i],
+                      ctrl.index == i,
+                      () => ctrl.animateTo(i),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
           Expanded(
             child: TabBarView(
               children: [
-                _songListView(_filteredLocal, showDeleteLocal: true),
+                online
+                    ? _songListView(_filteredOnline)
+                    : const EmptyState(
+                        icon: Icons.cloud_off_rounded,
+                        title: 'Đang ngoại tuyến',
+                        subtitle:
+                            'Kết nối mạng để xem và phát nhạc từ Cloud, hoặc chuyển sang tab Bài hát máy / Đã tải.',
+                      ),
+                _filteredLocal.isEmpty
+                    ? EmptyState(
+                        icon: Icons.folder_open_rounded,
+                        title: 'Chưa có nhạc trên máy',
+                        subtitle: 'Chọn file âm thanh từ thiết bị để thêm vào thư viện.',
+                        actionLabel: 'Chọn file',
+                        onAction: _pickFiles,
+                      )
+                    : _songListView(_filteredLocal, showDeleteLocal: true),
                 _downloadedTab(),
                 _groupList(_byArtist, 'nghệ sĩ', isArtist: true),
                 _groupList(_byAlbum, 'album', isArtist: false),
@@ -715,253 +1063,617 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _playlistEntry() => const SizedBox.shrink();
+  Widget _playlistEntry() {
+    final accountKey = context.watch<AuthViewModel>().email ?? 'guest';
+    return PlaylistsScreen(
+      key: ValueKey('pl_$accountKey'),
+      allSongs: _all,
+      embedded: true,
+    );
+  }
 
   Widget _meTab() {
     final auth = context.watch<AuthViewModel>();
     final online = context.watch<ConnectivityService>().isOnline;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final initial = (auth.displayName?.isNotEmpty == true
+            ? auth.displayName![0]
+            : (auth.email?.isNotEmpty == true ? auth.email![0] : '?'))
+        .toUpperCase();
+
     return ListView(
-      padding: const EdgeInsets.only(top: 16, bottom: 24),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
       children: [
-        GradientHeaderCard(
-          icon: Icons.person_rounded,
-          title: auth.isLoggedIn
-              ? (auth.displayName ?? auth.email ?? 'Người dùng')
-              : 'Khách nghe nhạc',
-          subtitle: auth.isLoggedIn
-              ? '${auth.email ?? ''} • ${online ? 'Đang online' : 'Đang offline'}'
-              : 'Đăng nhập để đồng bộ playlist và yêu thích',
-          trailing: CircleAvatar(
-            radius: 22,
-            backgroundColor: Colors.white.withOpacity(0.2),
-            child: Text(
-              (auth.displayName?.isNotEmpty == true
-                      ? auth.displayName![0]
-                      : (auth.email?.isNotEmpty == true ? auth.email![0] : '?'))
-                  .toUpperCase(),
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 20),
-            ),
-          ),
-        ),
-        if (!auth.isLoggedIn)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: FilledButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                ).then((_) => _refresh());
-              },
-              icon: const Icon(Icons.login_rounded),
-              label: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 4),
-                child: Text('Đăng nhập / Đăng ký'),
-              ),
-            ),
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () async {
-                      final c = TextEditingController(text: auth.displayName ?? '');
-                      final name = await showDialog<String>(
-                        context: context,
-                        builder: (_) => AlertDialog(
-                          title: const Text('Cập nhật hồ sơ'),
-                          content: TextField(
-                              controller: c,
-                              decoration: const InputDecoration(labelText: 'Tên hiển thị')),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
-                            FilledButton(
-                                onPressed: () => Navigator.pop(context, c.text.trim()),
-                                child: const Text('Lưu')),
+        // ── 1. Profile Hero Card (Glassmorphism + Gradient Avatar + Gradient Pill Button) ──
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: AppTheme.softCard(context, radius: 26),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: AppTheme.brandGradient,
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFEC4899).withOpacity(0.35),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      initial,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 22,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                auth.isLoggedIn
+                                    ? (auth.displayName ?? auth.email ?? 'Người dùng')
+                                    : 'Khách nghe nhạc',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: dark ? Colors.white : const Color(0xFF1E1B2E),
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 18,
+                                ),
+                              ),
+                            ),
+                            if (auth.isAdmin) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.amberAccent.withOpacity(0.22),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: Colors.amberAccent.withOpacity(0.6)),
+                                ),
+                                child: const Text(
+                                  'ADMIN',
+                                  style: TextStyle(
+                                    color: Colors.amberAccent,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
-                      );
-                      if (name != null && name.isNotEmpty) {
-                        await auth.updateProfile(name);
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Đã cập nhật hồ sơ')));
-                        }
-                        _refresh();
-                      }
-                    },
-                    icon: const Icon(Icons.edit_outlined, size: 18),
-                    label: const Text('Sửa hồ sơ'),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              online ? Icons.circle : Icons.wifi_off_rounded,
+                              size: 8,
+                              color: online ? Colors.greenAccent : Colors.orangeAccent,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                auth.isLoggedIn
+                                    ? (auth.email ?? (online ? 'Đang online' : 'Đang offline'))
+                                    : 'Đăng nhập để đồng bộ dữ liệu',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: dark ? Colors.white70 : Colors.black54,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () async {
-                      await auth.logout();
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Đã đăng xuất')));
-                      }
-                      _refresh();
-                    },
-                    icon: const Icon(Icons.logout_rounded, size: 18),
-                    label: const Text('Đăng xuất'),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (!auth.isLoggedIn)
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: _openLogin,
+                      child: Ink(
+                        decoration: AppTheme.gradientBox(radius: 999),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.login_rounded, size: 19, color: Colors.white),
+                            SizedBox(width: 8),
+                            Text(
+                              'Đăng nhập / Đăng ký',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
+                )
+              else
+                Row(
+                  children: [
+                    Expanded(
+                      child: _heroActionBtn(
+                        icon: Icons.edit_outlined,
+                        label: 'Sửa tên',
+                        onTap: () async {
+                          final c = TextEditingController(text: auth.displayName ?? '');
+                          final name = await showDialog<String>(
+                            context: context,
+                            builder: (_) => AlertDialog(
+                              title: const Text('Cập nhật hồ sơ'),
+                              content: TextField(
+                                  controller: c,
+                                  decoration: const InputDecoration(labelText: 'Tên hiển thị')),
+                              actions: [
+                                TextButton(
+                                    onPressed: () => Navigator.pop(context),
+                                    child: const Text('Hủy')),
+                                FilledButton(
+                                    onPressed: () => Navigator.pop(context, c.text.trim()),
+                                    child: const Text('Lưu')),
+                              ],
+                            ),
+                          );
+                          if (name != null && name.isNotEmpty) {
+                            await auth.updateProfile(name);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Đã cập nhật hồ sơ')));
+                            }
+                            _refresh();
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _heroActionBtn(
+                        icon: Icons.logout_rounded,
+                        label: 'Đăng xuất',
+                        onTap: () async {
+                          await auth.logout();
+                          if (mounted) {
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(const SnackBar(content: Text('Đã đăng xuất')));
+                          }
+                          _refresh();
+                        },
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+            ],
           ),
-        const SizedBox(height: 6),
-        if (auth.isLoggedIn) ...[
-          MenuCard(
-            icon: Icons.cloud_sync_outlined,
-            title: 'Đồng bộ ngay',
-            subtitle: 'Đẩy playlist, yêu thích và lịch sử đang chờ',
-            trailing: const Icon(Icons.sync_rounded, size: 20),
-            onTap: () async {
-              final n = await context.read<SyncService>().syncNow();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: Text('Đã đồng bộ $n thao tác')));
-              }
-              _refresh();
-            },
-          ),
-          MenuCard(
-            icon: Icons.cloud_download_outlined,
-            title: 'Khôi phục từ đám mây',
-            subtitle: 'Tải lại dữ liệu khi đổi máy',
-            onTap: () async {
-              final ok = await context.read<SyncService>().restoreFromCloud();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(ok
-                        ? 'Đã khôi phục dữ liệu cá nhân'
-                        : 'Không khôi phục được, kiểm tra mạng')));
-              }
-              _refresh();
-            },
-          ),
-        ],
-        MenuCard(
-          icon: Icons.playlist_play_rounded,
-          title: 'Playlist của tôi',
-          subtitle: 'Tạo, sửa và sắp xếp playlist',
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => PlaylistsScreen(allSongs: _all)),
-          ).then((_) => _refresh()),
         ),
+
+        const SizedBox(height: 16),
+
+        // ── 2. Quick Stats / Shortcuts (3 ô gọn trên 1 hàng) ──
+        Row(
+          children: [
+            Expanded(
+              child: FutureBuilder(
+                future: _favoritesFuture,
+                builder: (context, snap) {
+                  final count = (snap.data ?? []).length;
+                  return _quickStatTile(
+                    icon: Icons.favorite_rounded,
+                    color: Colors.pinkAccent,
+                    value: '$count',
+                    label: 'Yêu thích',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const FavoritesScreen()),
+                    ).then((_) => _refresh()),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FutureBuilder(
+                future: _downloadsFuture,
+                builder: (context, snap) {
+                  final count = (snap.data ?? []).length;
+                  return _quickStatTile(
+                    icon: Icons.download_done_rounded,
+                    color: Colors.greenAccent,
+                    value: '$count',
+                    label: 'Đã tải',
+                    onTap: () async {
+                      final songs = await _db.getDownloadedSongs();
+                      if (!context.mounted) return;
+                      if (songs.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Chưa có bản tải nào')));
+                        return;
+                      }
+                      _playList(songs, 0);
+                    },
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _quickStatTile(
+                icon: Icons.queue_music_rounded,
+                color: const Color(0xFFA78BFA),
+                value: 'Mở',
+                label: 'Playlist',
+                onTap: () => setState(() => _nav = 2),
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 18),
+
+        // ── 3. Nhóm Tiện ích & Đồng bộ (gom chung 1 card) ──
+        _sectionLabel('CÀI ĐẶT & ĐỒNG BỘ', dark),
+        const SizedBox(height: 8),
+        Container(
+          decoration: AppTheme.softCard(context),
+          child: Column(
+            children: [
+              if (auth.isAdmin) ...[
+                _groupedTile(
+                  icon: Icons.admin_panel_settings_rounded,
+                  iconColor: Colors.amberAccent,
+                  title: 'Quản trị viên (Admin Cloud)',
+                  subtitle: 'Tải nhạc lên Backblaze B2 & quản lý',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AdminScreen()),
+                  ).then((_) => _refresh()),
+                ),
+                _thinDivider(dark),
+              ],
+              if (auth.isLoggedIn) ...[
+                _groupedTile(
+                  icon: Icons.cloud_sync_outlined,
+                  iconColor: const Color(0xFF38BDF8),
+                  title: 'Đồng bộ ngay',
+                  subtitle: 'Đẩy playlist, yêu thích và lịch sử',
+                  trailing: const Icon(Icons.sync_rounded, size: 19),
+                  onTap: () async {
+                    final n = await context.read<SyncService>().syncNow();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text('Đã đồng bộ $n thao tác')));
+                    }
+                    _refresh();
+                  },
+                ),
+                _thinDivider(dark),
+                _groupedTile(
+                  icon: Icons.cloud_download_outlined,
+                  iconColor: const Color(0xFF34D399),
+                  title: 'Khôi phục từ đám mây',
+                  subtitle: 'Tải lại dữ liệu khi đổi máy',
+                  onTap: () async {
+                    final ok = await context.read<SyncService>().restoreFromCloud();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: Text(ok
+                              ? 'Đã khôi phục dữ liệu cá nhân'
+                              : 'Không khôi phục được, kiểm tra mạng')));
+                    }
+                    _refresh();
+                  },
+                ),
+                _thinDivider(dark),
+              ],
+              ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                leading: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF7C3AED).withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(
+                    widget.dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                    color: const Color(0xFFA78BFA),
+                    size: 20,
+                  ),
+                ),
+                title: const Text('Giao diện tối',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                subtitle: Text(
+                  widget.dark ? 'Đang bật chế độ tối' : 'Đang bật chế độ sáng',
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: dark ? Colors.white.withOpacity(0.55) : Colors.black54),
+                ),
+                trailing: Switch(
+                  value: widget.dark,
+                  onChanged: (_) => widget.onToggleTheme?.call(),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 18),
+
+        // ── 4. Nghe gần đây ──
         FutureBuilder(
           future: _historyFuture,
           builder: (context, snap) {
             final rows = snap.data ?? [];
-            return Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-              decoration: AppTheme.softCard(context),
-              child: ExpansionTile(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                leading: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF7C3AED).withOpacity(0.14),
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: const Icon(Icons.history_rounded, color: Color(0xFFA78BFA)),
-                ),
-                title: const Text('Nghe gần đây',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                subtitle: Text('${rows.length} bài',
-                    style: const TextStyle(fontSize: 12)),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete_sweep_outlined, size: 20),
-                  tooltip: 'Xóa toàn bộ lịch sử',
-                  onPressed: () async {
-                    await _db.clearHistory();
-                    setState(() {});
-                  },
-                ),
-                children: [
-                  for (var i = 0; i < rows.length && i < 10; i++)
-                    Builder(builder: (_) {
-                      final m = rows[i];
-                      final s = Song(
-                        id: (m['songId'] as num).toInt(),
-                        title: '${m['songTitle'] ?? 'Unknown'}',
-                        artist: '${m['songArtist'] ?? 'Unknown Artist'}',
-                        album: '${m['songAlbum'] ?? ''}',
-                        data: '${m['songData'] ?? ''}',
-                        durationMs: (m['songDuration'] as num?)?.toInt() ?? 0,
-                      );
-                      return Dismissible(
-                        key: ValueKey('his_${m['id']}_$i'),
-                        direction: DismissDirection.endToStart,
-                        background: Container(
-                            color: Colors.redAccent,
-                            alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.only(right: 20),
-                            child: const Icon(Icons.delete_rounded, color: Colors.white)),
-                        onDismissed: (_) async {
-                          await _db.deleteHistoryItem((m['id'] as num).toInt());
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    _sectionLabel('NGHE GẦN ĐÂY (${rows.length})', dark),
+                    const Spacer(),
+                    if (rows.isNotEmpty)
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () async {
+                          await _db.clearHistory();
+                          _refreshLists();
                           setState(() {});
                         },
-                        child: ListTile(
-                          dense: true,
-                          title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          subtitle: Text(s.artist, maxLines: 1),
-                          onTap: () => _playList([s], 0),
-                        ),
-                      );
-                    }),
-                ],
-              ),
-            );
-          },
-        ),
-        FutureBuilder(
-          future: _favoritesFuture,
-          builder: (context, snap) {
-            final items = snap.data ?? [];
-            return MenuCard(
-              icon: Icons.favorite_rounded,
-              iconColor: Colors.pinkAccent,
-              title: 'Bài hát yêu thích',
-              subtitle: '${items.length} bài',
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const FavoritesScreen()),
-              ).then((_) => _refresh()),
-            );
-          },
-        ),
-        FutureBuilder(
-          future: _downloadsFuture,
-          builder: (context, snap) {
-            final items = snap.data ?? [];
-            return MenuCard(
-              icon: Icons.download_done_rounded,
-              iconColor: Colors.green,
-              title: 'Nhạc đã tải',
-              subtitle: '${items.length} bản tải offline',
-              onTap: () async {
-                final songs = await _db.getDownloadedSongs();
-                if (!context.mounted) return;
-                if (songs.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Chưa có bản tải nào')));
-                  return;
-                }
-                _playList(songs, 0);
-              },
+                        icon: const Icon(Icons.delete_sweep_outlined, size: 16),
+                        label: const Text('Xóa hết', style: TextStyle(fontSize: 12)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (rows.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
+                    decoration: AppTheme.softCard(context),
+                    child: Text(
+                      'Chưa có bài hát nào được phát gần đây.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: dark ? Colors.white.withOpacity(0.5) : Colors.black45,
+                      ),
+                    ),
+                  )
+                else
+                  Container(
+                    decoration: AppTheme.softCard(context),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < rows.length && i < 8; i++)
+                          Builder(builder: (_) {
+                            final m = rows[i];
+                            final s = Song(
+                              id: (m['songId'] as num).toInt(),
+                              title: '${m['songTitle'] ?? 'Unknown'}',
+                              artist: '${m['songArtist'] ?? 'Unknown Artist'}',
+                              album: '${m['songAlbum'] ?? ''}',
+                              data: '${m['songData'] ?? ''}',
+                              durationMs: (m['songDuration'] as num?)?.toInt() ?? 0,
+                            );
+                            return Column(
+                              children: [
+                                if (i > 0) _thinDivider(dark),
+                                Dismissible(
+                                  key: ValueKey('his_${m['id']}_$i'),
+                                  direction: DismissDirection.endToStart,
+                                  background: Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.redAccent,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    alignment: Alignment.centerRight,
+                                    padding: const EdgeInsets.only(right: 20),
+                                    child: const Icon(Icons.delete_rounded, color: Colors.white),
+                                  ),
+                                  onDismissed: (_) async {
+                                    await _db.deleteHistoryItem((m['id'] as num).toInt());
+                                    _refreshLists();
+                                    setState(() {});
+                                  },
+                                  child: ListTile(
+                                    dense: true,
+                                    leading: const GradientArt(size: 38, radius: 10, iconSize: 18),
+                                    title: Text(s.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                                    subtitle: Text(s.artist,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 12)),
+                                    trailing: const Icon(Icons.play_arrow_rounded, size: 20),
+                                    onTap: () => _playList([s], 0),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }),
+                      ],
+                    ),
+                  ),
+              ],
             );
           },
         ),
       ],
+    );
+  }
+
+  Widget _heroActionBtn({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: dark
+          ? Colors.white.withOpacity(0.10)
+          : Colors.black.withOpacity(0.05),
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: dark
+                  ? Colors.white.withOpacity(0.16)
+                  : Colors.black.withOpacity(0.08),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 16, color: dark ? Colors.white : Colors.black87),
+              const SizedBox(width: 6),
+              Text(label,
+                  style: TextStyle(
+                      color: dark ? Colors.white : Colors.black87,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _quickStatTile({
+    required IconData icon,
+    required Color color,
+    required String value,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+        decoration: AppTheme.softCard(context),
+        child: Column(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.16),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, color: color, size: 19),
+            ),
+            const SizedBox(height: 8),
+            Text(value,
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            const SizedBox(height: 2),
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 11.5,
+                    color: dark ? Colors.white.withOpacity(0.55) : Colors.black54)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String text, bool dark) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.1,
+          color: dark ? Colors.white.withOpacity(0.5) : Colors.black45,
+        ),
+      ),
+    );
+  }
+
+  Widget _thinDivider(bool dark) {
+    return Divider(
+      height: 1,
+      thickness: 1,
+      indent: 64,
+      color: dark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.05),
+    );
+  }
+
+  Widget _groupedTile({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    Widget? trailing,
+    required VoidCallback onTap,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ListTile(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: iconColor.withOpacity(0.14),
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: Icon(icon, color: iconColor, size: 20),
+      ),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+      subtitle: Text(
+        subtitle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+            fontSize: 12,
+            color: dark ? Colors.white.withOpacity(0.55) : Colors.black54),
+      ),
+      trailing: trailing ?? const Icon(Icons.chevron_right_rounded, size: 20),
+      onTap: onTap,
     );
   }
 }

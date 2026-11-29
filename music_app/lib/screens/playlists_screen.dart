@@ -10,7 +10,8 @@ import 'player_screen.dart';
 
 class PlaylistsScreen extends StatefulWidget {
   final List<Song> allSongs;
-  const PlaylistsScreen({super.key, required this.allSongs});
+  final bool embedded;
+  const PlaylistsScreen({super.key, required this.allSongs, this.embedded = false});
   @override
   State<PlaylistsScreen> createState() => _PlaylistsScreenState();
 }
@@ -57,12 +58,23 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('Playlist của tôi${_lists.isEmpty ? '' : ' (${_lists.length})'}')),
-      floatingActionButton: FloatingActionButton.extended(
-          onPressed: _create,
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Playlist mới')),
+    final content = Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        automaticallyImplyLeading: !widget.embedded,
+        backgroundColor: Colors.transparent,
+        title: Text('Playlist của tôi${_lists.isEmpty ? '' : ' (${_lists.length})'}'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 14),
+            child: GradientPillButton(
+              icon: Icons.add_rounded,
+              label: 'Thêm mới',
+              onTap: _create,
+            ),
+          ),
+        ],
+      ),
       body: _lists.isEmpty
           ? EmptyState(
               icon: Icons.queue_music_rounded,
@@ -72,43 +84,47 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
               onAction: _create,
             )
           : ListView.builder(
-              padding: const EdgeInsets.only(top: 12, bottom: 96),
+              padding: const EdgeInsets.only(top: 10, bottom: 24),
               itemCount: _lists.length,
               itemBuilder: (_, i) {
                 final p = _lists[i];
                 return Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                  decoration: AppTheme.softCard(context),
+                  margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: AppTheme.softCard(context, radius: 22),
                   child: ListTile(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    leading: const GradientArt(size: 52, radius: 15, icon: Icons.queue_music_rounded, iconSize: 26),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    leading: const GradientArt(
+                      size: 52,
+                      radius: 15,
+                      icon: Icons.queue_music_rounded,
+                      iconSize: 26,
+                    ),
                     title: Text(p.name,
-                        maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
                     subtitle: Padding(
                       padding: const EdgeInsets.only(top: 3),
                       child: Text(
-                          '${_fmtDate(p.createdAt)}${p.isSynced ? '' : '  •  Chờ đồng bộ'}',
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: Theme.of(context).brightness == Brightness.dark
-                                  ? Colors.white.withOpacity(0.55)
-                                  : Colors.black54)),
+                        '${_fmtDate(p.createdAt)}${p.isSynced ? '' : ' • Chờ đồng bộ'}',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white.withOpacity(0.55)
+                              : Colors.black54,
+                        ),
+                      ),
                     ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit_outlined, size: 20),
-                          tooltip: 'Đổi tên',
-                          onPressed: () => _rename(p),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                          tooltip: 'Xóa',
-                          onPressed: () => _confirmDelete(p),
-                        ),
+                    trailing: PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert_rounded),
+                      onSelected: (v) {
+                        if (v == 'rename') _rename(p);
+                        if (v == 'delete') _confirmDelete(p);
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'rename', child: Text('Đổi tên')),
+                        PopupMenuItem(value: 'delete', child: Text('Xóa')),
                       ],
                     ),
                     onTap: () => Navigator.push(
@@ -122,6 +138,7 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
               },
             ),
     );
+    return widget.embedded ? content : AuroraBackground(child: content);
   }
 
   Future<void> _rename(Playlist p) async {
@@ -234,14 +251,24 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addSongs,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Thêm bài'),
-      ),
-      body: Column(
+    return AuroraBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          title: Text(widget.playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: GradientPillButton(
+                icon: Icons.add_rounded,
+                label: 'Thêm bài',
+                onTap: _addSongs,
+              ),
+            ),
+          ],
+        ),
+        body: Column(
         children: [
           GradientHeaderCard(
             icon: Icons.queue_music_rounded,
@@ -268,7 +295,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                     onAction: _addSongs,
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 96),
+                    padding: const EdgeInsets.only(bottom: 24),
                     itemCount: _songs.length,
                     itemBuilder: (_, i) {
                       final s = _songs[i];
@@ -309,6 +336,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 }

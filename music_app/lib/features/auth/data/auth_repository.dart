@@ -8,6 +8,7 @@ class AuthSession {
   final String? email;
   final String? displayName;
   final String? photoUrl;
+  final String role;
 
   const AuthSession({
     required this.token,
@@ -15,6 +16,7 @@ class AuthSession {
     this.email,
     this.displayName,
     this.photoUrl,
+    this.role = 'USER',
   });
 }
 
@@ -87,6 +89,7 @@ class AuthRepository {
       email: u['email']?.toString(),
       displayName: u['displayName']?.toString(),
       photoUrl: u['photoUrl']?.toString(),
+      role: u['role']?.toString() ?? 'USER',
     );
   }
 }

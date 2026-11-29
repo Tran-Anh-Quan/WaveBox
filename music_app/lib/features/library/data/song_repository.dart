@@ -17,7 +17,25 @@ class SongRepository {
   Future<List<Song>> loadLocalSongs() => local.loadDeviceSongs();
 
   Future<List<dynamic>> fetchOnlineSongs() async {
-    final data = await api.get('/api/songs');
+    dynamic data;
+    try {
+      data = await api.get('/api/songs').timeout(const Duration(seconds: 4));
+    } catch (e) {
+      if (api.baseUrl.contains('10.0.2.2')) {
+        final localApi = ApiClient(
+          baseUrl: api.baseUrl.replaceFirst('10.0.2.2', '127.0.0.1'),
+          jwt: api.token,
+          timeout: const Duration(seconds: 3),
+        );
+        try {
+          data = await localApi.get('/api/songs');
+        } finally {
+          localApi.dispose();
+        }
+      } else {
+        rethrow;
+      }
+    }
     if (data is List) return data;
     if (data is Map && data['content'] is List) return data['content'] as List;
     return [];

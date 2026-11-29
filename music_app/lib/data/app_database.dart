@@ -18,6 +18,7 @@ class AppDatabase {
   AppDatabase._();
 
   Database? _db;
+  String _accountKey = 'guest';
   final Map<String, List<Map<String, dynamic>>> _mem = {
     'playlists': [],
     'playlist_songs': [],
@@ -34,6 +35,31 @@ class AppDatabase {
   };
   int _autoId = 1;
 
+  String get _dbFileName {
+    if (_accountKey == 'guest') return 'music_app_guest.db';
+    final safe = _accountKey.replaceAll(RegExp(r'[^a-z0-9_]'), '_');
+    return 'music_app_$safe.db';
+  }
+
+  /// Chuyển đổi database cục bộ theo tài khoản đang đăng nhập (hoặc 'guest').
+  /// Giúp mỗi tài khoản có playlist, yêu thích, lịch sử và sync queue riêng biệt.
+  Future<void> switchAccount(String? accountEmailOrId) async {
+    final next = (accountEmailOrId == null || accountEmailOrId.trim().isEmpty)
+        ? 'guest'
+        : accountEmailOrId.trim().toLowerCase();
+    if (_accountKey == next && _db != null) return;
+    _accountKey = next;
+    try {
+      await _db?.close();
+    } catch (_) {}
+    _db = null;
+    for (final list in _mem.values) {
+      list.clear();
+    }
+    _autoId = 1;
+    await seedGenresIfEmpty();
+  }
+
   Future<Database?> _open() async {
     if (_db != null) return _db;
     if (kIsWeb) return null;
@@ -43,7 +69,7 @@ class AppDatabase {
         databaseFactory = databaseFactoryFfi;
       }
       final dir = await getApplicationDocumentsDirectory();
-      final path = p.join(dir.path, 'music_app.db');
+      final path = p.join(dir.path, _dbFileName);
       _db = await openDatabase(path, version: 4,
           onCreate: (db, v) async => _createV3(db),
           onUpgrade: (db, oldV, newV) async => _upgrade(db, oldV));
@@ -613,6 +639,19 @@ class AppDatabase {
     }
     final rows = await db.query('songs_cache',
         where: where.toString(), whereArgs: args, orderBy: 'playCount DESC, title ASC', limit: 200);
+    return rows.map(Song.fromMap).toList();
+  }
+
+  Future<List<Song>> getOnlineCachedSongs() async {
+    final db = await _open();
+    if (db == null) {
+      return _mem['songs_cache']!
+          .where((e) => (e['isOnline'] as num? ?? 0) == 1)
+          .map(Song.fromMap)
+          .toList();
+    }
+    final rows = await db.query('songs_cache',
+        where: 'isOnline=1', orderBy: 'updatedAt DESC');
     return rows.map(Song.fromMap).toList();
   }
 

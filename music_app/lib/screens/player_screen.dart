@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_theme.dart';
@@ -12,6 +13,8 @@ class PlayerScreen extends StatefulWidget {
 }
 
 class _PlayerScreenState extends State<PlayerScreen> {
+  bool _showVolume = false;
+
   @override
   void initState() {
     super.initState();
@@ -42,10 +45,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final remain = pc.sleepUntil == null
         ? null
         : pc.sleepUntil!.difference(DateTime.now());
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(gradient: dark ? AppTheme.playerGradient : const LinearGradient(colors: [Color(0xFFEDE9FE), Color(0xFFF6F3FF)], begin: Alignment.topCenter, end: Alignment.bottomCenter)),
-        child: SafeArea(
+    return AuroraBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: Column(
@@ -67,13 +70,69 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       ),
                     ),
                     IconButton(
-                      icon: Icon(pc.muted || pc.volume == 0
-                          ? Icons.volume_off_rounded
-                          : Icons.volume_up_rounded),
-                      tooltip: pc.muted ? 'Bật tiếng' : 'Tắt tiếng',
-                      onPressed: pc.toggleMute,
+                      icon: Icon(
+                        pc.muted || pc.volume == 0
+                            ? Icons.volume_off_rounded
+                            : pc.volume < 0.5
+                                ? Icons.volume_down_rounded
+                                : Icons.volume_up_rounded,
+                        color: _showVolume
+                            ? Theme.of(context).colorScheme.primary
+                            : null,
+                      ),
+                      tooltip: 'Âm lượng',
+                      onPressed: () =>
+                          setState(() => _showVolume = !_showVolume),
                     ),
                   ],
+                ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  child: _showVolume
+                      ? Container(
+                          margin: const EdgeInsets.only(top: 10),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 2),
+                          decoration: AppTheme.softCard(context, radius: 999),
+                          child: Row(
+                            children: [
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                icon: Icon(
+                                  pc.muted || pc.volume == 0
+                                      ? Icons.volume_off_rounded
+                                      : Icons.volume_down_rounded,
+                                  size: 20,
+                                ),
+                                tooltip: pc.muted ? 'Bật tiếng' : 'Tắt tiếng',
+                                onPressed: pc.toggleMute,
+                              ),
+                              Expanded(
+                                child: Slider(
+                                  value: pc.muted ? 0 : pc.volume,
+                                  onChanged: (v) => pc.setVolume(v),
+                                ),
+                              ),
+                              SizedBox(
+                                width: 38,
+                                child: Text(
+                                  '${((pc.muted ? 0 : pc.volume) * 100).round()}%',
+                                  textAlign: TextAlign.end,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: dark
+                                        ? Colors.white70
+                                        : Colors.black54,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                          ),
+                        )
+                      : const SizedBox.shrink(),
                 ),
                 const SizedBox(height: 14),
                 Hero(
@@ -85,7 +144,27 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     child: Stack(
                       children: [
                         const Center(
-                            child: Icon(Icons.music_note_rounded, color: Colors.white, size: 110)),
+                            child: Icon(Icons.music_note_rounded,
+                                color: Colors.white, size: 110)),
+                        if (s.artUri != null && s.artUri!.isNotEmpty)
+                          Positioned.fill(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(28),
+                              child: s.artUri!.startsWith('http')
+                                  ? Image.network(
+                                      s.artUri!,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) =>
+                                          const SizedBox.shrink(),
+                                    )
+                                  : Image.file(
+                                      File(s.artUri!),
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) =>
+                                          const SizedBox.shrink(),
+                                    ),
+                            ),
+                          ),
                         if (pc.loading)
                           Container(
                             decoration: BoxDecoration(
@@ -149,24 +228,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ),
                 const SizedBox(height: 10),
                 _SeekBar(pc: pc),
-                Container(
-                  margin: const EdgeInsets.only(top: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: AppTheme.softCard(context, radius: 16),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.volume_down_rounded, size: 20),
-                      Expanded(
-                        child: Slider(
-                          value: pc.muted ? 0 : pc.volume,
-                          onChanged: (v) => pc.setVolume(v),
-                        ),
-                      ),
-                      const Icon(Icons.volume_up_rounded, size: 20),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 14),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   crossAxisAlignment: CrossAxisAlignment.center,

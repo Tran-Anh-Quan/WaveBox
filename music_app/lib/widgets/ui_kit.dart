@@ -1,6 +1,180 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../models/song.dart';
+
+/// Nền Aurora Glow (đốm sáng tím/hồng mờ trên nền tối sâu) cho toàn app.
+class AuroraBackground extends StatelessWidget {
+  final Widget child;
+  const AuroraBackground({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (!dark) {
+      return Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFFEDE9FE), Color(0xFFF8F6FF)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: child,
+      );
+    }
+    return Container(
+      color: AppTheme.bgDark,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Đốm sáng tím-hồng góc trên phải
+          Positioned(
+            top: -110,
+            right: -90,
+            child: IgnorePointer(
+              child: Container(
+                width: 340,
+                height: 340,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      const Color(0xFFA855F7).withOpacity(0.42),
+                      const Color(0xFFEC4899).withOpacity(0.16),
+                      Colors.transparent,
+                    ],
+                    stops: const [0.0, 0.45, 1.0],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Đốm sáng hồng-tím góc dưới trái
+          Positioned(
+            bottom: -90,
+            left: -100,
+            child: IgnorePointer(
+              child: Container(
+                width: 320,
+                height: 320,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      const Color(0xFFEC4899).withOpacity(0.32),
+                      const Color(0xFF7C3AED).withOpacity(0.14),
+                      Colors.transparent,
+                    ],
+                    stops: const [0.0, 0.5, 1.0],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Nút pill gradient tím-hồng phát sáng nhẹ (vd: "+ Thêm mới").
+class GradientPillButton extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final VoidCallback onTap;
+  const GradientPillButton({
+    super.key,
+    required this.label,
+    this.icon,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: AppTheme.gradientBox(radius: 999),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 16, color: Colors.white),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ảnh bìa bài hát: ưu tiên hiển thị artUri thật (online/local), fallback GradientArt.
+class SongArt extends StatelessWidget {
+  final String? artUri;
+  final double size;
+  final double radius;
+  final IconData fallbackIcon;
+  final double iconSize;
+  const SongArt({
+    super.key,
+    this.artUri,
+    this.size = 48,
+    this.radius = 14,
+    this.fallbackIcon = Icons.music_note_rounded,
+    this.iconSize = 24,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasArt = artUri != null && artUri!.isNotEmpty;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            GradientArt(
+              size: size,
+              radius: radius,
+              icon: fallbackIcon,
+              iconSize: iconSize,
+            ),
+            if (hasArt)
+              artUri!.startsWith('http')
+                  ? Image.network(
+                      artUri!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    )
+                  : Image.file(
+                      File(artUri!),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// Bộ component dùng chung — nguồn sự thật duy nhất cho design toàn app.
 class GradientArt extends StatelessWidget {
@@ -240,7 +414,7 @@ class SongTile extends StatelessWidget {
             const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         leading: Stack(
           children: [
-            GradientArt(size: 50, radius: 14, iconSize: 24),
+            SongArt(artUri: song.artUri, size: 50, radius: 14, iconSize: 24),
             Positioned(
               left: 4,
               bottom: 4,

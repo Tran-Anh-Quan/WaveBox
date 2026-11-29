@@ -1,0 +1,56 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: wavebox-backend
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+  # Cấu hình CSDL: Mặc định lưu trữ file H2 bền vững tại ./data/waveboxdb
+  # (Tự động tạo bảng, không cần cài đặt thêm phần mềm để chạy)
+  datasource:
+    url: jdbc:h2:file:./data/waveboxdb;DB_CLOSE_ON_EXIT=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+# Cấu hình Backblaze B2 Cloud Object Storage (S3-Compatible)
+backblaze:
+  b2:
+    # Endpoint S3 của Backblaze (xem trên console: S3 Endpoint)
+    endpoint: ${B2_ENDPOINT:https://s3.us-east-005.backblazeb2.com}
+    region: ${B2_REGION:us-east-005}
+    # keyID và applicationKey lấy từ Backblaze Application Keys
+    key-id: ${B2_KEY_ID:0053e5c33cfe98f0000000001}
+    application-key: ${B2_APPLICATION_KEY:K005ym/w3/dcqxugq1fXekNvkm6JE5c}
+    # Tên Bucket đã tạo trên Backblaze
+    bucket-name: ${B2_BUCKET_NAME:wavebox-music-storage}
+    # URL tải nhạc công khai hoặc qua CDN Cloudflare
+    download-url: ${B2_DOWNLOAD_URL:https://f005.backblazeb2.com/file/wavebox-music-storage}
+    # Thư mục lưu nhạc dự phòng cục bộ khi chưa nhập Key B2 thực tế
+    mock-storage-dir: ./data/cloud_mock
+
+# Cấu hình JWT cho Spring Security
+security:
+  jwt:
+    secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+    expiration-ms: 86400000 # 24 giờ

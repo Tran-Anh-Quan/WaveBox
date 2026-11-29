@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 class AppTheme {
   static const seed = Color(0xFF7C3AED);
   static const accentPink = Color(0xFFEC4899);
-  static const bgDark = Color(0xFF0E0A1F);
-  static const cardDark = Color(0xFF1C1535);
+  static const bgDark = Color(0xFF0A0614);
+  static const cardDark = Color(0xFF17112B);
   static const cardLight = Colors.white;
 
   static const double rSm = 12;
@@ -208,19 +208,19 @@ class AppTheme {
   }
 
   static const LinearGradient brandGradient = LinearGradient(
-    colors: [Color(0xFF7C3AED), Color(0xFFEC4899)],
+    colors: [Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFFFB7185)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient headerGradient = LinearGradient(
-    colors: [Color(0xFF2A1658), Color(0xFF0E0A1F)],
+    colors: [Color(0xFF26124D), Color(0xFF0A0614)],
     begin: Alignment.topCenter,
     end: Alignment.center,
   );
 
   static const LinearGradient playerGradient = LinearGradient(
-    colors: [Color(0xFF3B1D8F), Color(0xFF0E0A1F)],
+    colors: [Color(0xFF33156B), Color(0xFF0A0614)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
@@ -230,26 +230,48 @@ class AppTheme {
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF7C3AED).withOpacity(0.35),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
+            color: const Color(0xFFEC4899).withOpacity(0.32),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       );
 
   static BoxDecoration softCard(BuildContext context, {double radius = rLg}) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    if (!dark) {
+      return BoxDecoration(
+        color: Colors.white.withOpacity(0.92),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: Colors.black.withOpacity(0.06)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      );
+    }
+    // Glassmorphism card: nền kính mờ + viền sáng mảnh
     return BoxDecoration(
-      color: dark ? cardDark : Colors.white,
+      gradient: LinearGradient(
+        colors: [
+          Colors.white.withOpacity(0.11),
+          Colors.white.withOpacity(0.05),
+        ],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(
-          color: dark
-              ? Colors.white.withOpacity(0.07)
-              : Colors.black.withOpacity(0.06)),
+        color: Colors.white.withOpacity(0.15),
+        width: 1,
+      ),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(dark ? 0.30 : 0.06),
-          blurRadius: 18,
+          color: Colors.black.withOpacity(0.28),
+          blurRadius: 20,
           offset: const Offset(0, 8),
         ),
       ],
