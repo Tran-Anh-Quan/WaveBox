@@ -625,7 +625,15 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
       child: Row(
         children: [
-          const GradientArt(size: 48, radius: 16, icon: Icons.graphic_eq_rounded, iconSize: 28),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(15),
+            child: Image.asset(
+              'assets/images/wavebox_logo.png',
+              width: 48,
+              height: 48,
+              fit: BoxFit.cover,
+            ),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

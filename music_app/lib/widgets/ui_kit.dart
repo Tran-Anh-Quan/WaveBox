@@ -335,41 +335,36 @@ class EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                color: dark
-                    ? Colors.white.withOpacity(0.07)
-                    : Colors.black.withOpacity(0.05),
-                borderRadius: BorderRadius.circular(24),
-              ),
+              width: 80,
+              height: 80,
+              decoration: AppTheme.softCard(context, radius: 24),
               child: Icon(icon,
-                  size: 34,
-                  color: dark ? Colors.white54 : Colors.black45),
+                  size: 36,
+                  color: dark ? const Color(0xFFE879F9) : AppTheme.seed),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Text(title,
                 textAlign: TextAlign.center,
                 style:
-                    const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             if (subtitle != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(subtitle!,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         height: 1.5,
                         color: dark
-                            ? Colors.white.withOpacity(0.55)
+                            ? Colors.white.withOpacity(0.6)
                             : Colors.black54)),
               ),
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 14),
-              FilledButton.tonalIcon(
-                onPressed: onAction,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: Text(actionLabel!),
+              const SizedBox(height: 18),
+              GradientPillButton(
+                icon: Icons.add_rounded,
+                label: actionLabel!,
+                onTap: onAction!,
               ),
             ],
           ],

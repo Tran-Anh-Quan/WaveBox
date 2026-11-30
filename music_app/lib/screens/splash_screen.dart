@@ -67,29 +67,26 @@ class _SplashScreenState extends State<SplashScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // ── Logo icon ──
+                // ── Logo WaveBox ──
                 Container(
-                  width: 120,
-                  height: 120,
+                  width: 150,
+                  height: 150,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF1DB954), Color(0xFF1ED760)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(30),
+                    borderRadius: BorderRadius.circular(34),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF1DB954).withValues(alpha: 0.4),
-                        blurRadius: 30,
-                        spreadRadius: 5,
+                        color: const Color(0xFFEC4899).withValues(alpha: 0.38),
+                        blurRadius: 34,
+                        spreadRadius: 4,
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    Icons.waves_rounded,
-                    size: 64,
-                    color: Colors.white,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(34),
+                    child: Image.asset(
+                      'assets/images/wavebox_logo.png',
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),

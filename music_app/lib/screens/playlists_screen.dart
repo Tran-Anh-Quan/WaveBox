@@ -31,24 +31,172 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _create() async {
-    final c = TextEditingController();
-    final name = await showDialog<String>(
+  Future<String?> _showPlaylistNameDialog({
+    required String title,
+    required String subtitle,
+    required String hint,
+    required String confirmLabel,
+    required IconData icon,
+    String initialValue = '',
+  }) {
+    final c = TextEditingController(text: initialValue);
+    return showDialog<String>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Playlist mới'),
-        content: TextField(
-            controller: c,
-            autofocus: true,
-            textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(hintText: 'Ví dụ: Nhạc chill buổi tối')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
-          FilledButton(
-              onPressed: () => Navigator.pop(context, c.text.trim()),
-              child: const Text('Tạo')),
-        ],
-      ),
+      builder: (ctx) {
+        final dark = Theme.of(ctx).brightness == Brightness.dark;
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+            decoration: BoxDecoration(
+              color: dark
+                  ? const Color(0xFF17112B).withOpacity(0.95)
+                  : Colors.white.withOpacity(0.97),
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(
+                color: dark
+                    ? Colors.white.withOpacity(0.16)
+                    : Colors.black.withOpacity(0.08),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFEC4899).withOpacity(dark ? 0.22 : 0.10),
+                  blurRadius: 32,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    GradientArt(size: 40, radius: 13, icon: icon, iconSize: 20),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: dark ? Colors.white60 : Colors.black54,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: c,
+                  autofocus: true,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+                  decoration: InputDecoration(
+                    hintText: hint,
+                    hintStyle: TextStyle(
+                      color: dark ? Colors.white.withOpacity(0.42) : Colors.black45,
+                      fontSize: 14,
+                    ),
+                    filled: true,
+                    fillColor: dark
+                        ? Colors.white.withOpacity(0.06)
+                        : Colors.black.withOpacity(0.03),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(
+                        color: dark
+                            ? Colors.white.withOpacity(0.14)
+                            : Colors.black.withOpacity(0.08),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(
+                          color: Color(0xFFEC4899), width: 1.5),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          shape: const StadiumBorder(),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          side: BorderSide(
+                            color: dark
+                                ? Colors.white.withOpacity(0.18)
+                                : Colors.black.withOpacity(0.12),
+                          ),
+                        ),
+                        onPressed: () => Navigator.pop(ctx),
+                        child: Text(
+                          'Hủy',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: dark ? Colors.white70 : Colors.black87,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () => Navigator.pop(ctx, c.text.trim()),
+                          child: Ink(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: AppTheme.gradientBox(radius: 999),
+                            child: Center(
+                              child: Text(
+                                confirmLabel,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _create() async {
+    final name = await _showPlaylistNameDialog(
+      title: 'Playlist mới',
+      subtitle: 'Gom những bài hát hợp tâm trạng của bạn',
+      hint: 'Ví dụ: Nhạc chill buổi tối',
+      confirmLabel: 'Tạo',
+      icon: Icons.queue_music_rounded,
     );
     if (name != null && name.isNotEmpty) {
       await _db.insertPlaylist(name);
@@ -64,16 +212,6 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
         automaticallyImplyLeading: !widget.embedded,
         backgroundColor: Colors.transparent,
         title: Text('Playlist của tôi${_lists.isEmpty ? '' : ' (${_lists.length})'}'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 14),
-            child: GradientPillButton(
-              icon: Icons.add_rounded,
-              label: 'Thêm mới',
-              onTap: _create,
-            ),
-          ),
-        ],
       ),
       body: _lists.isEmpty
           ? EmptyState(
@@ -85,8 +223,20 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
             )
           : ListView.builder(
               padding: const EdgeInsets.only(top: 10, bottom: 24),
-              itemCount: _lists.length,
+              itemCount: _lists.length + 1,
               itemBuilder: (_, i) {
+                if (i == _lists.length) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 14, bottom: 8),
+                    child: Center(
+                      child: GradientPillButton(
+                        icon: Icons.add_rounded,
+                        label: 'Tạo playlist mới',
+                        onTap: _create,
+                      ),
+                    ),
+                  );
+                }
                 final p = _lists[i];
                 return Container(
                   margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -142,17 +292,13 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
   }
 
   Future<void> _rename(Playlist p) async {
-    final c = TextEditingController(text: p.name);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Đổi tên playlist'),
-        content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'Tên mới')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
-          FilledButton(onPressed: () => Navigator.pop(context, c.text.trim()), child: const Text('Lưu')),
-        ],
-      ),
+    final name = await _showPlaylistNameDialog(
+      title: 'Đổi tên playlist',
+      subtitle: 'Nhập tên mới cho playlist của bạn',
+      hint: 'Tên mới',
+      confirmLabel: 'Lưu',
+      icon: Icons.edit_rounded,
+      initialValue: p.name,
     );
     if (name != null && name.isNotEmpty && p.id != null) {
       await _db.renamePlaylist(p.id!, name);

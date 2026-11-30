@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/theme/app_theme.dart';
 import '../data/app_database.dart';
 import '../models/catalog.dart';
 import '../models/song.dart';
@@ -19,6 +20,7 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> with SingleTickerProviderStateMixin {
   late TabController _tabs;
+  final TextEditingController _queryCtrl = TextEditingController();
   String q = '';
   int? genreId;
   List<Genre> genres = [];
@@ -40,6 +42,7 @@ class _SearchScreenState extends State<SearchScreen> with SingleTickerProviderSt
   @override
   void dispose() {
     _searchDebounce?.cancel();
+    _queryCtrl.dispose();
     _tabs.dispose();
     super.dispose();
   }
@@ -104,80 +107,182 @@ class _SearchScreenState extends State<SearchScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tìm kiếm'),
-        bottom: TabBar(
-          controller: _tabs,
-          isScrollable: true,
-          tabs: [for (final t in _tabLabels) Tab(text: t)],
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return AuroraBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          title: const Text('Tìm kiếm'),
         ),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: TextField(
-              autofocus: true,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search_rounded),
-                hintText: 'Tên bài hát, nghệ sĩ, album...',
-                suffixIcon: q.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.clear_rounded, size: 18),
-                        onPressed: () {
-                          setState(() => q = '');
-                          _searchCache();
-                        },
-                      ),
+        body: Column(
+          children: [
+            // ── Ô tìm kiếm kính mờ ──
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+              child: TextField(
+                controller: _queryCtrl,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: dark ? Colors.white60 : Colors.black54,
+                  ),
+                  hintText: 'Tên bài hát, nghệ sĩ, album...',
+                  hintStyle: TextStyle(
+                    color: dark
+                        ? Colors.white.withOpacity(0.45)
+                        : Colors.black45,
+                  ),
+                  filled: true,
+                  fillColor: dark
+                      ? Colors.white.withOpacity(0.07)
+                      : Colors.white.withOpacity(0.88),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(
+                      color: dark
+                          ? Colors.white.withOpacity(0.15)
+                          : Colors.black.withOpacity(0.08),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: const BorderSide(
+                        color: Color(0xFFEC4899), width: 1.4),
+                  ),
+                  suffixIcon: q.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          onPressed: () {
+                            _queryCtrl.clear();
+                            setState(() => q = '');
+                            _searchCache();
+                          },
+                        ),
+                ),
+                onChanged: (v) {
+                  setState(() => q = v);
+                  _scheduleSearchCache();
+                },
               ),
-              onChanged: (v) {
-                setState(() => q = v);
-                _scheduleSearchCache();
-              },
             ),
-          ),
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: const Text('Tất cả thể loại'),
-                    selected: genreId == null,
-                    onSelected: (_) {
+
+            // ── Hàng Tab phân loại (Bài hát / Nghệ sĩ / Album / Đã lưu) ──
+            AnimatedBuilder(
+              animation: _tabs,
+              builder: (_, __) => SizedBox(
+                height: 46,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                  itemCount: _tabLabels.length,
+                  itemBuilder: (_, i) => _pillChip(
+                    _tabLabels[i],
+                    _tabs.index == i,
+                    () => _tabs.animateTo(i),
+                    dark,
+                  ),
+                ),
+              ),
+            ),
+
+            // ── Hàng Tag lọc thể loại ──
+            SizedBox(
+              height: 46,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                children: [
+                  _pillChip(
+                    'Tất cả thể loại',
+                    genreId == null,
+                    () {
                       setState(() => genreId = null);
                       _searchCache();
                     },
+                    dark,
                   ),
-                ),
-                for (final g in genres)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(g.name),
-                      selected: genreId == g.id,
-                      onSelected: (_) {
+                  for (final g in genres)
+                    _pillChip(
+                      g.name,
+                      genreId == g.id,
+                      () {
                         setState(() => genreId = g.id);
                         _searchCache();
                       },
+                      dark,
+                    ),
+                ],
+              ),
+            ),
+
+            Expanded(
+              child: TabBarView(
+                controller: _tabs,
+                children: [for (var t = 0; t < 4; t++) _resultList(_byTab(t), t)],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _pillChip(String label, bool selected, VoidCallback onTap, bool dark) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
+            decoration: selected
+                ? BoxDecoration(
+                    gradient: AppTheme.brandGradient,
+                    borderRadius: BorderRadius.circular(999),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFEC4899).withOpacity(0.35),
+                        blurRadius: 12,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  )
+                : BoxDecoration(
+                    color: dark
+                        ? Colors.white.withOpacity(0.07)
+                        : Colors.white.withOpacity(0.85),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: dark
+                          ? Colors.white.withOpacity(0.14)
+                          : Colors.black.withOpacity(0.08),
                     ),
                   ),
-              ],
+            child: Center(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected
+                      ? Colors.white
+                      : (dark ? Colors.white.withOpacity(0.85) : Colors.black87),
+                ),
+              ),
             ),
           ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabs,
-              children: [for (var t = 0; t < 4; t++) _resultList(_byTab(t), t)],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

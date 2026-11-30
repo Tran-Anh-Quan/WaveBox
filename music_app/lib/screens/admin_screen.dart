@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/network/api_client.dart';
+import '../core/theme/app_theme.dart';
 import '../features/auth/viewmodel/auth_viewmodel.dart';
 import '../widgets/ui_kit.dart';
 
@@ -251,72 +252,101 @@ class _AdminScreenState extends State<AdminScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthViewModel>();
     final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Row(
-          children: [
-            Icon(Icons.admin_panel_settings_rounded, color: Colors.amberAccent),
-            SizedBox(width: 8),
-            Text('Admin Portal'),
-          ],
-        ),
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.amberAccent.withAlpha(50),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.amberAccent),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.shield_rounded, size: 16, color: Colors.amberAccent),
-                SizedBox(width: 4),
-                Text(
-                  'ROLE_ADMIN',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.amberAccent,
-                  ),
-                ),
-              ],
+    InputDecoration glassField(String label, IconData icon) => InputDecoration(
+          labelText: label,
+          prefixIcon: Icon(icon, size: 20),
+          filled: true,
+          fillColor: dark
+              ? Colors.white.withOpacity(0.05)
+              : Colors.black.withOpacity(0.03),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(
+              color: dark
+                  ? Colors.white.withOpacity(0.14)
+                  : Colors.black.withOpacity(0.08),
             ),
           ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Card thông tin Storage & Backend
-          Card(
-            elevation: 0,
-            color: theme.colorScheme.surfaceContainerHighest.withAlpha(120),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: theme.colorScheme.outlineVariant),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide:
+                const BorderSide(color: Color(0xFFEC4899), width: 1.4),
+          ),
+        );
+
+    return AuroraBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          title: const Row(
+            children: [
+              Icon(Icons.admin_panel_settings_rounded, color: Colors.amberAccent),
+              SizedBox(width: 8),
+              Text('Admin Portal'),
+            ],
+          ),
+          actions: [
+            Container(
+              margin: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+              decoration: BoxDecoration(
+                color: Colors.amberAccent.withOpacity(0.16),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: Colors.amberAccent.withOpacity(0.7)),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.shield_rounded, size: 15, color: Colors.amberAccent),
+                  SizedBox(width: 5),
+                  Text(
+                    'ROLE_ADMIN',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.amberAccent,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+          ],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+          children: [
+            // Card thông tin Storage & Backend (Glassmorphism)
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: AppTheme.softCard(context, radius: 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.cloud_done_rounded, color: Color(0xFFA78BFA), size: 24),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Hệ thống Lưu trữ Backblaze B2',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
+                      const GradientArt(
+                        size: 38,
+                        radius: 12,
+                        icon: Icons.cloud_done_rounded,
+                        iconSize: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Hệ thống Lưu trữ Backblaze B2',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   _infoRow('Cloud Storage', 'Backblaze B2 (S3-Compatible)'),
                   _infoRow('B2 Bucket', 'wavebox-music-storage'),
                   _infoRow('Tài khoản Admin', auth.email ?? 'admin@wavebox.com'),
@@ -324,147 +354,203 @@ class _AdminScreenState extends State<AdminScreen> {
                 ],
               ),
             ),
-          ),
 
-          const SizedBox(height: 24),
+            const SizedBox(height: 16),
 
-          // Tiêu đề phần Upload
-          const SectionHeader(
-            title: 'Tải bài hát lên Cloud (Admin)',
-            subtitle: 'Trích xuất ID3 tags, lưu file vào Backblaze B2 và thêm vào Catalog',
-          ),
+            // Tiêu đề phần Upload
+            const SectionHeader(
+              title: 'Tải bài hát lên Cloud (Admin)',
+              subtitle:
+                  'Trích xuất ID3 tags, lưu file vào Backblaze B2 và thêm vào Catalog',
+            ),
 
-          const SizedBox(height: 12),
+            const SizedBox(height: 8),
 
-          // Khu vực chọn file
-          InkWell(
-            onTap: _isUploading ? null : _pickAudioFile,
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: _selectedFile != null ? Colors.deepPurpleAccent : theme.colorScheme.outline,
-                  width: 1.5,
-                  style: BorderStyle.solid,
+            // Khu vực chọn file (Glassmorphism)
+            InkWell(
+              onTap: _isUploading ? null : _pickAudioFile,
+              borderRadius: BorderRadius.circular(24),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(vertical: 30, horizontal: 18),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: _selectedFile != null
+                        ? [
+                            const Color(0xFFEC4899).withOpacity(0.18),
+                            const Color(0xFF7C3AED).withOpacity(0.10),
+                          ]
+                        : [
+                            Colors.white.withOpacity(dark ? 0.10 : 0.90),
+                            Colors.white.withOpacity(dark ? 0.04 : 0.75),
+                          ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: _selectedFile != null
+                        ? const Color(0xFFEC4899).withOpacity(0.7)
+                        : (dark
+                            ? Colors.white.withOpacity(0.16)
+                            : Colors.black.withOpacity(0.08)),
+                    width: _selectedFile != null ? 1.5 : 1,
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(16),
-                color: _selectedFile != null
-                    ? Colors.deepPurpleAccent.withAlpha(20)
-                    : theme.colorScheme.surfaceContainerLow,
-              ),
-              child: Column(
-                children: [
-                  Icon(
-                    _selectedFile != null ? Icons.audio_file_rounded : Icons.cloud_upload_outlined,
-                    size: 48,
-                    color: _selectedFile != null ? Colors.deepPurpleAccent : Colors.grey,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    _selectedFile != null
-                        ? 'Đã chọn: ${_selectedFile!.name}'
-                        : 'Bấm vào đây để chọn file MP3 từ thiết bị',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                      color: _selectedFile != null ? Colors.deepPurpleAccent : null,
+                child: Column(
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: (_selectedFile != null
+                                ? const Color(0xFFEC4899)
+                                : const Color(0xFFA78BFA))
+                            .withOpacity(0.16),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        _selectedFile != null
+                            ? Icons.audio_file_rounded
+                            : Icons.cloud_upload_outlined,
+                        size: 32,
+                        color: _selectedFile != null
+                            ? const Color(0xFFEC4899)
+                            : const Color(0xFFE879F9),
+                      ),
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                  if (_selectedFile != null) ...[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 14),
                     Text(
-                      'Dung lượng: ${(_fileSizeBytes / (1024 * 1024)).toStringAsFixed(2)} MB',
-                      style: theme.textTheme.bodySmall,
+                      _selectedFile != null
+                          ? 'Đã chọn: ${_selectedFile!.name}'
+                          : 'Bấm vào đây để chọn file MP3 từ thiết bị',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: _selectedFile != null
+                            ? const Color(0xFFEC4899)
+                            : null,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (_selectedFile != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Dung lượng: ${(_fileSizeBytes / (1024 * 1024)).toStringAsFixed(2)} MB',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ] else ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Hỗ trợ MP3, WAV, M4A, FLAC, OGG',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: dark ? Colors.white54 : Colors.black45,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+
+            if (_selectedFile != null) ...[
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: AppTheme.softCard(context, radius: 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Thông tin bài hát (Metadata ID3)',
+                      style:
+                          TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _titleController,
+                      decoration:
+                          glassField('Tên bài hát', Icons.music_note_rounded),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _artistController,
+                      decoration: glassField(
+                          'Ca sĩ / Nghệ sĩ', Icons.person_outline_rounded),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _albumController,
+                      decoration: glassField('Album', Icons.album_outlined),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: _selectedGenre,
+                      decoration: glassField(
+                          'Thể loại nhạc', Icons.category_outlined),
+                      items: _genres
+                          .map((g) => DropdownMenuItem(value: g, child: Text(g)))
+                          .toList(),
+                      onChanged: (val) {
+                        if (val != null) setState(() => _selectedGenre = val);
+                      },
+                    ),
+                    const SizedBox(height: 18),
+                    if (_isUploading) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: _uploadProgress,
+                          minHeight: 6,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _uploadStatus,
+                        style: const TextStyle(
+                            fontSize: 12.5, fontStyle: FontStyle.italic),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    SizedBox(
+                      height: 50,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: _isUploading ? null : _uploadToCloud,
+                          child: Ink(
+                            decoration: AppTheme.gradientBox(radius: 999),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.cloud_upload_rounded,
+                                    color: Colors.white, size: 20),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _isUploading
+                                      ? 'Đang xử lý...'
+                                      : 'Bắt đầu Tải lên Backblaze B2',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
-          ),
-
-          if (_selectedFile != null) ...[
-            const SizedBox(height: 20),
-            Text(
-              'Thông tin bài hát (Metadata ID3)',
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-
-            // Form nhập metadata
-            TextField(
-              controller: _titleController,
-              decoration: const InputDecoration(
-                labelText: 'Tên bài hát',
-                prefixIcon: Icon(Icons.music_note_rounded),
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            TextField(
-              controller: _artistController,
-              decoration: const InputDecoration(
-                labelText: 'Ca sĩ / Nghệ sĩ',
-                prefixIcon: Icon(Icons.person_outline),
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            TextField(
-              controller: _albumController,
-              decoration: const InputDecoration(
-                labelText: 'Album',
-                prefixIcon: Icon(Icons.album_outlined),
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            DropdownButtonFormField<String>(
-              value: _selectedGenre,
-              decoration: const InputDecoration(
-                labelText: 'Thể loại nhạc',
-                prefixIcon: Icon(Icons.category_outlined),
-                border: OutlineInputBorder(),
-              ),
-              items: _genres.map((g) {
-                return DropdownMenuItem(value: g, child: Text(g));
-              }).toList(),
-              onChanged: (val) {
-                if (val != null) setState(() => _selectedGenre = val);
-              },
-            ),
-
-            const SizedBox(height: 20),
-
-            if (_isUploading) ...[
-              LinearProgressIndicator(value: _uploadProgress),
-              const SizedBox(height: 8),
-              Text(
-                _uploadStatus,
-                style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
             ],
-
-            FilledButton.icon(
-              onPressed: _isUploading ? null : _uploadToCloud,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              icon: const Icon(Icons.cloud_upload_rounded),
-              label: Text(
-                _isUploading ? 'Đang xử lý...' : 'Bắt đầu Tải lên Backblaze B2',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-            ),
           ],
-        ],
+        ),
       ),
     );
   }

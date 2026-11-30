@@ -112,10 +112,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           // ── Logo Wavebox phát sáng ──
                           Center(
                             child: Container(
-                              width: 74,
-                              height: 74,
+                              width: 82,
+                              height: 82,
                               decoration: BoxDecoration(
-                                gradient: AppTheme.brandGradient,
                                 borderRadius: BorderRadius.circular(22),
                                 boxShadow: [
                                   BoxShadow(
@@ -126,10 +125,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ],
                               ),
-                              child: const Icon(
-                                Icons.graphic_eq_rounded,
-                                color: Colors.white,
-                                size: 40,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(22),
+                                child: Image.asset(
+                                  'assets/images/wavebox_logo.png',
+                                  fit: BoxFit.cover,
+                                ),
                               ),
                             ),
                           ),
