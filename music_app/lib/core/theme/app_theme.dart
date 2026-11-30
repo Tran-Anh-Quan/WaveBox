@@ -57,6 +57,19 @@ class AppTheme {
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: const Color(0xFF1A1333),
+        elevation: 12,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: Colors.white.withOpacity(0.14)),
+        ),
+        textStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
       chipTheme: ChipThemeData(
         backgroundColor: Colors.white.withOpacity(0.07),
         selectedColor: const Color(0xFF7C3AED),
@@ -168,6 +181,19 @@ class AppTheme {
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: Colors.white,
+        elevation: 8,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: Colors.black.withOpacity(0.06)),
+        ),
+        textStyle: const TextStyle(
+          color: Color(0xFF1E1B2E),
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
@@ -33,6 +34,8 @@ class PlayerController extends ChangeNotifier {
   String? error;
   double volume = 1.0;
   bool muted = false;
+  int _playSeq = 0;
+  int _consecutiveErrors = 0;
 
   /// Vị trí phát hiện tại, cập nhật liên tục.
   ///
@@ -86,9 +89,11 @@ class PlayerController extends ChangeNotifier {
       final p = await SharedPreferences.getInstance();
       shuffle = p.getBool('shuffle') ?? false;
       repeat = PlayRepeat.values[p.getInt('repeat') ?? 0];
-      volume = p.getDouble('volume') ?? 1.0;
-      muted = p.getBool('muted') ?? false;
-      await _player.setVolume(muted ? 0.0 : volume);
+      // Không còn thanh chỉnh âm lượng riêng trong UI nên luôn giữ mức 100%
+      // (tránh bị kẹt trạng thái mute/0% đã lưu từ phiên bản trước).
+      volume = 1.0;
+      muted = false;
+      await _player.setVolume(1.0);
       notifyListeners();
     } catch (_) {}
   }
@@ -155,26 +160,54 @@ class PlayerController extends ChangeNotifier {
 
   Future<void> _playAt(int index) async {
     if (index < 0 || index >= queue.length) return;
+    final seq = ++_playSeq;
     currentIndex = index;
     loading = true;
     error = null;
-    notifyListeners();
+    position = Duration.zero;
+    positionNotifier.value = Duration.zero;
     final s = queue[index];
+    duration = s.durationMs > 0 ? Duration(milliseconds: s.durationMs) : Duration.zero;
+    durationNotifier.value = duration;
+    notifyListeners();
     try {
       final source = await _buildSource(s);
-      await _player.setAudioSource(source);
+      if (seq != _playSeq) return;
+      final loadedDur = await _player.setAudioSource(source);
+      if (seq != _playSeq) return;
+      if (loadedDur != null && loadedDur > Duration.zero) {
+        duration = loadedDur;
+        durationNotifier.value = loadedDur;
+      }
+      _consecutiveErrors = 0;
+      await _player.setVolume(1.0);
       await _player.play();
       unawaited(_db.pushHistory(s));
       // Tải trước bài kế tiếp để lần chuyển bài sau không phải chờ mạng.
       unawaited(_prefetchNext());
+    } on PlayerInterruptedException {
+      // Bị ngắt bình thường do người dùng chuyển sang bài khác khi đang load.
+      return;
     } catch (e) {
-      error = 'Không phát được "${s.title}". Chuyển bài tiếp theo.';
-      notifyListeners();
-      // skip corrupted/missing file automatically
-      Future.delayed(const Duration(milliseconds: 600), next);
+      if (seq != _playSeq) return;
+      debugPrint('[PlayerController] Lỗi phát "${s.title}" (${s.data}): $e');
+      unawaited(_player.stop());
+      _consecutiveErrors++;
+      if (_consecutiveErrors < queue.length) {
+        error = 'Không phát được "${s.title}". Đang chuyển bài...';
+        notifyListeners();
+        Future.delayed(const Duration(milliseconds: 600), () {
+          if (seq == _playSeq) next();
+        });
+      } else {
+        error = 'Không tải được nhạc (${s.title}). Kiểm tra kết nối hoặc làm mới danh sách.';
+        notifyListeners();
+      }
     } finally {
-      loading = false;
-      notifyListeners();
+      if (seq == _playSeq) {
+        loading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -183,9 +216,21 @@ class PlayerController extends ChangeNotifier {
   /// Với nhạc online: nếu bản tải đã nằm trong cache thì phát thẳng file
   /// cục bộ (không buffer qua mạng → khởi động tức thì). Nếu chưa có thì
   /// phát từ URL và tải bản cache chạy nền.
+  ///
+  /// Phát hiện bài online bằng cả [isOnline] lẫn kiểm tra URL thực tế trong
+  /// [data], vì một số nguồn (playlist, favorites, history) có thể không giữ
+  /// cờ isOnline khi lưu/đọc lại từ DB.
   Future<AudioSource> _buildSource(Song s) async {
     final tag = _toMediaItem(s);
-    if (!s.isOnline) {
+    final downloadedPath = await _db.getDownloadPath(s.id);
+    if (downloadedPath != null) {
+      final downloadedFile = File(downloadedPath);
+      if (await downloadedFile.exists() && await downloadedFile.length() > 0) {
+        return AudioSource.uri(Uri.file(downloadedFile.path), tag: tag);
+      }
+    }
+    final isRemote = s.isOnline || s.data.startsWith('http');
+    if (!isRemote) {
       return AudioSource.uri(Uri.file(s.data), tag: tag);
     }
     final cached = await AudioCacheService.instance.cachedFile(s.data);
@@ -204,7 +249,14 @@ class PlayerController extends ChangeNotifier {
         : (currentIndex + 1) % queue.length;
     if (nextIndex < 0 || nextIndex >= queue.length) return;
     final next = queue[nextIndex];
-    if (!next.isOnline) return;
+    if (!next.isOnline && !next.data.startsWith('http')) return;
+    final downloadedPath = await _db.getDownloadPath(next.id);
+    if (downloadedPath != null) {
+      final downloadedFile = File(downloadedPath);
+      if (await downloadedFile.exists() && await downloadedFile.length() > 0) {
+        return;
+      }
+    }
     await AudioCacheService.instance.prefetch(next.data);
   }
 

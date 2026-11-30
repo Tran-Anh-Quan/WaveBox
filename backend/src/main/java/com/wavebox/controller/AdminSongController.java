@@ -43,6 +43,7 @@ public class AdminSongController {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<?> uploadSong(
             @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "cover", required = false) MultipartFile customCover,
             @RequestParam(value = "title", required = false) String customTitle,
             @RequestParam(value = "artist", required = false) String customArtist,
             @RequestParam(value = "album", required = false) String customAlbum,
@@ -66,7 +67,14 @@ public class AdminSongController {
             String streamUrl = backblazeB2Service.uploadAudio(file, "songs");
 
             String coverUrl = null;
-            if (id3.getCoverArtBytes() != null && id3.getCoverArtBytes().length > 0) {
+            if (customCover != null && !customCover.isEmpty()) {
+                String mime = customCover.getContentType();
+                coverUrl = backblazeB2Service.uploadCoverArt(
+                        customCover.getBytes(),
+                        mime != null ? mime : "image/jpeg",
+                        "covers"
+                );
+            } else if (id3.getCoverArtBytes() != null && id3.getCoverArtBytes().length > 0) {
                 coverUrl = backblazeB2Service.uploadCoverArt(
                         id3.getCoverArtBytes(),
                         id3.getCoverArtMimeType(),
@@ -106,5 +114,40 @@ public class AdminSongController {
                     "message", "Lỗi trong quá trình upload: " + e.getMessage()
             ));
         }
+    }
+
+    /**
+     * Cập nhật ảnh bìa mới cho bài hát đã có trong Database.
+     */
+    @PostMapping(value = "/songs/{id}/cover", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<?> updateSongCover(
+            @PathVariable Long id,
+            @RequestParam("cover") MultipartFile cover
+    ) {
+        if (cover.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "File ảnh bìa không được để trống"));
+        }
+        return songRepository.findById(id).<ResponseEntity<?>>map(song -> {
+            try {
+                String mime = cover.getContentType();
+                String coverUrl = backblazeB2Service.uploadCoverArt(
+                        cover.getBytes(),
+                        mime != null ? mime : "image/jpeg",
+                        "covers"
+                );
+                song.setCoverUrl(coverUrl);
+                Song saved = songRepository.save(song);
+                return ResponseEntity.ok(Map.of(
+                        "message", "Đã cập nhật ảnh bìa thành công!",
+                        "coverUrl", coverUrl,
+                        "song", saved
+                ));
+            } catch (Exception e) {
+                return ResponseEntity.internalServerError().body(Map.of(
+                        "message", "Lỗi cập nhật ảnh bìa: " + e.getMessage()
+                ));
+            }
+        }).orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

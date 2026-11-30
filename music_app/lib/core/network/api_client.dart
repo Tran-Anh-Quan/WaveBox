@@ -77,6 +77,7 @@ class ApiClient {
     required String filename,
     String fileField = 'file',
     Map<String, String>? fields,
+    List<http.MultipartFile>? extraFiles,
   }) async {
     final uri = Uri.parse('$baseUrl$path');
     final req = http.MultipartRequest('POST', uri);
@@ -91,6 +92,9 @@ class ApiClient {
       fileBytes,
       filename: filename,
     ));
+    if (extraFiles != null) {
+      req.files.addAll(extraFiles);
+    }
 
     final streamedResponse = await req.send().timeout(const Duration(minutes: 2));
     final res = await http.Response.fromStream(streamedResponse);

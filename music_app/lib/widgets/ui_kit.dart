@@ -125,6 +125,7 @@ class GradientPillButton extends StatelessWidget {
 }
 
 /// Ảnh bìa bài hát: ưu tiên hiển thị artUri thật (online/local), fallback GradientArt.
+/// Ảnh luôn được crop đúng tỉ lệ 1:1 qua BoxFit.cover + ClipRRect.
 class SongArt extends StatelessWidget {
   final String? artUri;
   final double size;
@@ -161,12 +162,20 @@ class SongArt extends StatelessWidget {
               artUri!.startsWith('http')
                   ? Image.network(
                       artUri!,
+                      width: size,
+                      height: size,
                       fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                      cacheWidth: (size * 2.5).toInt(),
                       errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                     )
                   : Image.file(
                       File(artUri!),
+                      width: size,
+                      height: size,
                       fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                      cacheWidth: (size * 2.5).toInt(),
                       errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                     ),
           ],

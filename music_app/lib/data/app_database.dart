@@ -795,6 +795,29 @@ class AppDatabase {
     return db.query('downloads', orderBy: 'downloadedAt DESC');
   }
 
+  Future<String?> getDownloadPath(int songId) async {
+    final db = await _open();
+    if (db == null) {
+      for (final row in _mem['downloads']!) {
+        if ((row['songId'] as num?)?.toInt() == songId) {
+          final fp = row['filePath'] as String?;
+          return (fp != null && fp.isNotEmpty) ? fp : null;
+        }
+      }
+      return null;
+    }
+    final rows = await db.query(
+      'downloads',
+      columns: ['filePath'],
+      where: 'songId=?',
+      whereArgs: [songId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final fp = rows.first['filePath'] as String?;
+    return (fp != null && fp.isNotEmpty) ? fp : null;
+  }
+
   // ================= users + settings (UC 8.x + 10.x) =================
   Future<void> upsertUser(AppUser u) async {
     final db = await _open();
