@@ -1,0 +1,80 @@
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: wavebox-backend
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+  # PostgreSQL Database
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/wavebox_dev}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME:wavebox_app}
+    password: ${DB_PASSWORD}
+
+  # JPA / Hibernate
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  # Không chạy schema.sql/data.sql; chỉ Flyway được quản lý schema.
+  sql:
+    init:
+      mode: never
+
+  # Flyway chạy migration trước khi Hibernate validate mapping.
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    baseline-on-migrate: false
+    clean-disabled: true
+
+# Backblaze B2 Cloud Object Storage
+backblaze:
+  b2:
+    local-enabled: ${B2_LOCAL_ENABLED:false}
+    endpoint: ${B2_ENDPOINT:}
+    region: ${B2_REGION:}
+    key-id: ${B2_KEY_ID:}
+    application-key: ${B2_APPLICATION_KEY:}
+    bucket-name: ${B2_BUCKET_NAME:}
+    download-url: ${B2_DOWNLOAD_URL:}
+    mock-storage-dir: ${B2_MOCK_STORAGE_DIR:./data/cloud_mock}
+
+# Phase 6 tắt cho đến khi schema/migration được nghiệm thu trên PostgreSQL test.
+wavebox:
+  storage:
+    # Tự import bài từ B2 khi khởi động (chỉ chạy khi B2 thật đã cấu hình).
+    import-on-startup: ${WAVEBOX_B2_IMPORT_ON_STARTUP:true}
+  sync:
+    receipts-enabled: ${WAVEBOX_SYNC_RECEIPTS_ENABLED:false}
+  personal-data:
+    enabled: ${WAVEBOX_PERSONAL_DATA_ENABLED:false}
+
+# JWT Security
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration-ms: 86400000
+
+# Không bật log request body/header hoặc SQL parameter ở nền tảng Phase 2.
+logging:
+  level:
+    root: INFO
+    org.springframework.web: INFO
+    org.springframework.security: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.orm.jdbc.bind: "OFF"

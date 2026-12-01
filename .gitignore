@@ -44,3 +44,7 @@ Desktop.ini
 
 # Temp
 ~$*.docx
+
+# Spring Boot backend build & local H2 database
+backend/target/
+backend/data/

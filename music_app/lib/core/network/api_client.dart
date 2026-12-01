@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 /// Lỗi trả về từ backend: giữ lại HTTP status để ViewModel map sang thông báo tiếng Việt.
 class ApiException implements Exception {
@@ -68,6 +69,66 @@ class ApiClient {
         .delete(Uri.parse('$baseUrl$path'), headers: _headers)
         .timeout(timeout);
     return _decode(res);
+  }
+
+  /// Tải file nhị phân (Multipart / form-data) lên Backend
+  Future<dynamic> uploadMultipart({
+    required String path,
+    required List<int> fileBytes,
+    required String filename,
+    String fileField = 'file',
+    Map<String, String>? fields,
+    List<http.MultipartFile>? extraFiles,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final req = http.MultipartRequest('POST', uri);
+    if (_jwt != null && _jwt!.isNotEmpty) {
+      req.headers['Authorization'] = 'Bearer $_jwt';
+    }
+    if (fields != null) {
+      req.fields.addAll(fields);
+    }
+    req.files.add(http.MultipartFile.fromBytes(
+      fileField,
+      fileBytes,
+      filename: filename,
+      contentType: _mediaTypeFor(filename),
+    ));
+    if (extraFiles != null) {
+      req.files.addAll(extraFiles);
+    }
+
+    final streamedResponse = await req.send().timeout(const Duration(minutes: 2));
+    final res = await http.Response.fromStream(streamedResponse);
+    return _decode(res);
+  }
+
+  /// MIME đúng theo đuôi file: backend kiểm tra `audio/mpeg` cho .mp3 (MediaValidation).
+  static MediaType _mediaTypeFor(String filename) {
+    final ext = filename.contains('.')
+        ? filename.substring(filename.lastIndexOf('.') + 1).toLowerCase()
+        : '';
+    switch (ext) {
+      case 'mp3':
+        return MediaType('audio', 'mpeg');
+      case 'wav':
+        return MediaType('audio', 'wav');
+      case 'flac':
+        return MediaType('audio', 'flac');
+      case 'ogg':
+        return MediaType('audio', 'ogg');
+      case 'm4a':
+        return MediaType('audio', 'mp4');
+      case 'jpg':
+      case 'jpeg':
+        return MediaType('image', 'jpeg');
+      case 'png':
+        return MediaType('image', 'png');
+      case 'webp':
+        return MediaType('image', 'webp');
+      default:
+        return MediaType('application', 'octet-stream');
+    }
   }
 
   void dispose() => _client.close();

@@ -18,6 +18,7 @@ class AppDatabase {
   AppDatabase._();
 
   Database? _db;
+  String _accountKey = 'guest';
   final Map<String, List<Map<String, dynamic>>> _mem = {
     'playlists': [],
     'playlist_songs': [],
@@ -31,8 +32,34 @@ class AppDatabase {
     'downloads': [],
     'users': [],
     'settings': [],
+    'lyrics_cache': [],
   };
   int _autoId = 1;
+
+  String get _dbFileName {
+    if (_accountKey == 'guest') return 'music_app_guest.db';
+    final safe = _accountKey.replaceAll(RegExp(r'[^a-z0-9_]'), '_');
+    return 'music_app_$safe.db';
+  }
+
+  /// Chuyển đổi database cục bộ theo tài khoản đang đăng nhập (hoặc 'guest').
+  /// Giúp mỗi tài khoản có playlist, yêu thích, lịch sử và sync queue riêng biệt.
+  Future<void> switchAccount(String? accountEmailOrId) async {
+    final next = (accountEmailOrId == null || accountEmailOrId.trim().isEmpty)
+        ? 'guest'
+        : accountEmailOrId.trim().toLowerCase();
+    if (_accountKey == next && _db != null) return;
+    _accountKey = next;
+    try {
+      await _db?.close();
+    } catch (_) {}
+    _db = null;
+    for (final list in _mem.values) {
+      list.clear();
+    }
+    _autoId = 1;
+    await seedGenresIfEmpty();
+  }
 
   Future<Database?> _open() async {
     if (_db != null) return _db;
@@ -43,8 +70,8 @@ class AppDatabase {
         databaseFactory = databaseFactoryFfi;
       }
       final dir = await getApplicationDocumentsDirectory();
-      final path = p.join(dir.path, 'music_app.db');
-      _db = await openDatabase(path, version: 4,
+      final path = p.join(dir.path, _dbFileName);
+      _db = await openDatabase(path, version: 5,
           onCreate: (db, v) async => _createV3(db),
           onUpgrade: (db, oldV, newV) async => _upgrade(db, oldV));
       return _db;
@@ -82,6 +109,8 @@ class AppDatabase {
         'CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, displayName TEXT, photoUrl TEXT, lastSyncAt INTEGER DEFAULT 0)');
     await db.execute(
         'CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT)');
+    await db.execute(
+        'CREATE TABLE lyrics_cache(songId INTEGER PRIMARY KEY, rawLyrics TEXT NOT NULL, source TEXT DEFAULT "online", updatedAt INTEGER NOT NULL)');
     await db.execute('CREATE INDEX idx_history_played ON history(playedAt DESC)');
   }
 
@@ -142,6 +171,10 @@ class AppDatabase {
         await db.update('pending_sync', {'operationId': _newOperationId()},
             where: 'id=?', whereArgs: [id]);
       }
+    }
+    if (oldV < 5) {
+      await db.execute(
+          'CREATE TABLE IF NOT EXISTS lyrics_cache(songId INTEGER PRIMARY KEY, rawLyrics TEXT NOT NULL, source TEXT DEFAULT "online", updatedAt INTEGER NOT NULL)');
     }
   }
 
@@ -616,6 +649,34 @@ class AppDatabase {
     return rows.map(Song.fromMap).toList();
   }
 
+  Future<List<Song>> getOnlineCachedSongs() async {
+    final db = await _open();
+    if (db == null) {
+      return _mem['songs_cache']!
+          .where((e) => (e['isOnline'] as num? ?? 0) == 1)
+          .map(Song.fromMap)
+          .toList();
+    }
+    final rows = await db.query('songs_cache',
+        where: 'isOnline=1', orderBy: 'updatedAt DESC');
+    return rows.map(Song.fromMap).toList();
+  }
+
+  /// Đồng bộ lại danh sách bài hát Cloud trong `songs_cache` theo dữ liệu mới nhất
+  /// từ server: xóa các bài online đã bị gỡ khỏi Cloud (giữ lại bài đã tải offline).
+  Future<void> replaceOnlineSongsCache(List<Song> songs) async {
+    final db = await _open();
+    if (db == null) {
+      _mem['songs_cache']!.removeWhere((e) =>
+          (e['isOnline'] as num? ?? 0) == 1 &&
+          (e['isDownloaded'] as num? ?? 0) == 0);
+      await upsertSongsCache(songs);
+      return;
+    }
+    await db.delete('songs_cache', where: 'isOnline=1 AND isDownloaded=0');
+    await upsertSongsCache(songs);
+  }
+
   Future<List<Song>> getDownloadedSongs() async {
     final db = await _open();
     if (db == null) {
@@ -638,6 +699,15 @@ class AppDatabase {
     }
     await db.update('songs_cache', {'isDownloaded': downloaded ? 1 : 0},
         where: 'id=?', whereArgs: [songId]);
+  }
+
+  Future<void> removeSongCache(int songId) async {
+    final db = await _open();
+    if (db == null) {
+      _mem['songs_cache']!.removeWhere((e) => e['id'] == songId);
+      return;
+    }
+    await db.delete('songs_cache', where: 'id=?', whereArgs: [songId]);
   }
 
   // ================= genres / artists / albums =================
@@ -754,6 +824,78 @@ class AppDatabase {
     final db = await _open();
     if (db == null) return List.of(_mem['downloads']!);
     return db.query('downloads', orderBy: 'downloadedAt DESC');
+  }
+
+  Future<String?> getDownloadPath(int songId) async {
+    final db = await _open();
+    if (db == null) {
+      for (final row in _mem['downloads']!) {
+        if ((row['songId'] as num?)?.toInt() == songId) {
+          final fp = row['filePath'] as String?;
+          return (fp != null && fp.isNotEmpty) ? fp : null;
+        }
+      }
+      return null;
+    }
+    final rows = await db.query(
+      'downloads',
+      columns: ['filePath'],
+      where: 'songId=?',
+      whereArgs: [songId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final fp = rows.first['filePath'] as String?;
+    return (fp != null && fp.isNotEmpty) ? fp : null;
+  }
+
+  // ================= lyrics_cache =================
+  Future<void> _ensureLyricsTable(Database db) async {
+    await db.execute(
+        'CREATE TABLE IF NOT EXISTS lyrics_cache(songId INTEGER PRIMARY KEY, rawLyrics TEXT NOT NULL, source TEXT DEFAULT "online", updatedAt INTEGER NOT NULL)');
+  }
+
+  Future<String?> getLyrics(int songId) async {
+    final db = await _open();
+    if (db == null) {
+      for (final row in _mem['lyrics_cache']!) {
+        if ((row['songId'] as num?)?.toInt() == songId) {
+          final raw = row['rawLyrics'] as String?;
+          return (raw != null && raw.trim().isNotEmpty) ? raw : null;
+        }
+      }
+      return null;
+    }
+    await _ensureLyricsTable(db);
+    final rows = await db.query(
+      'lyrics_cache',
+      columns: ['rawLyrics'],
+      where: 'songId=?',
+      whereArgs: [songId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final raw = rows.first['rawLyrics'] as String?;
+    return (raw != null && raw.trim().isNotEmpty) ? raw : null;
+  }
+
+  Future<void> saveLyrics(int songId, String rawLyrics,
+      {String source = 'online'}) async {
+    final row = {
+      'songId': songId,
+      'rawLyrics': rawLyrics,
+      'source': source,
+      'updatedAt': DateTime.now().millisecondsSinceEpoch,
+    };
+    final db = await _open();
+    if (db == null) {
+      _mem['lyrics_cache']!.removeWhere((e) => e['songId'] == songId);
+      _mem['lyrics_cache']!.add(row);
+      return;
+    }
+    await _ensureLyricsTable(db);
+    await db.insert('lyrics_cache', row,
+        conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   // ================= users + settings (UC 8.x + 10.x) =================

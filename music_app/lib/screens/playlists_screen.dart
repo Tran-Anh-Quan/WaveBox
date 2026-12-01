@@ -10,7 +10,8 @@ import 'player_screen.dart';
 
 class PlaylistsScreen extends StatefulWidget {
   final List<Song> allSongs;
-  const PlaylistsScreen({super.key, required this.allSongs});
+  final bool embedded;
+  const PlaylistsScreen({super.key, required this.allSongs, this.embedded = false});
   @override
   State<PlaylistsScreen> createState() => _PlaylistsScreenState();
 }
@@ -30,24 +31,172 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _create() async {
-    final c = TextEditingController();
-    final name = await showDialog<String>(
+  Future<String?> _showPlaylistNameDialog({
+    required String title,
+    required String subtitle,
+    required String hint,
+    required String confirmLabel,
+    required IconData icon,
+    String initialValue = '',
+  }) {
+    final c = TextEditingController(text: initialValue);
+    return showDialog<String>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Playlist mới'),
-        content: TextField(
-            controller: c,
-            autofocus: true,
-            textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(hintText: 'Ví dụ: Nhạc chill buổi tối')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
-          FilledButton(
-              onPressed: () => Navigator.pop(context, c.text.trim()),
-              child: const Text('Tạo')),
-        ],
-      ),
+      builder: (ctx) {
+        final dark = Theme.of(ctx).brightness == Brightness.dark;
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+            decoration: BoxDecoration(
+              color: dark
+                  ? const Color(0xFF17112B).withOpacity(0.95)
+                  : Colors.white.withOpacity(0.97),
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(
+                color: dark
+                    ? Colors.white.withOpacity(0.16)
+                    : Colors.black.withOpacity(0.08),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFEC4899).withOpacity(dark ? 0.22 : 0.10),
+                  blurRadius: 32,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    GradientArt(size: 40, radius: 13, icon: icon, iconSize: 20),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: dark ? Colors.white60 : Colors.black54,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: c,
+                  autofocus: true,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+                  decoration: InputDecoration(
+                    hintText: hint,
+                    hintStyle: TextStyle(
+                      color: dark ? Colors.white.withOpacity(0.42) : Colors.black45,
+                      fontSize: 14,
+                    ),
+                    filled: true,
+                    fillColor: dark
+                        ? Colors.white.withOpacity(0.06)
+                        : Colors.black.withOpacity(0.03),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(
+                        color: dark
+                            ? Colors.white.withOpacity(0.14)
+                            : Colors.black.withOpacity(0.08),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(
+                          color: Color(0xFFEC4899), width: 1.5),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          shape: const StadiumBorder(),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          side: BorderSide(
+                            color: dark
+                                ? Colors.white.withOpacity(0.18)
+                                : Colors.black.withOpacity(0.12),
+                          ),
+                        ),
+                        onPressed: () => Navigator.pop(ctx),
+                        child: Text(
+                          'Hủy',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: dark ? Colors.white70 : Colors.black87,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () => Navigator.pop(ctx, c.text.trim()),
+                          child: Ink(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: AppTheme.gradientBox(radius: 999),
+                            child: Center(
+                              child: Text(
+                                confirmLabel,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _create() async {
+    final name = await _showPlaylistNameDialog(
+      title: 'Playlist mới',
+      subtitle: 'Gom những bài hát hợp tâm trạng của bạn',
+      hint: 'Ví dụ: Nhạc chill buổi tối',
+      confirmLabel: 'Tạo',
+      icon: Icons.queue_music_rounded,
     );
     if (name != null && name.isNotEmpty) {
       await _db.insertPlaylist(name);
@@ -57,12 +206,13 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('Playlist của tôi${_lists.isEmpty ? '' : ' (${_lists.length})'}')),
-      floatingActionButton: FloatingActionButton.extended(
-          onPressed: _create,
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Playlist mới')),
+    final content = Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        automaticallyImplyLeading: !widget.embedded,
+        backgroundColor: Colors.transparent,
+        title: Text('Playlist của tôi${_lists.isEmpty ? '' : ' (${_lists.length})'}'),
+      ),
       body: _lists.isEmpty
           ? EmptyState(
               icon: Icons.queue_music_rounded,
@@ -72,43 +222,59 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
               onAction: _create,
             )
           : ListView.builder(
-              padding: const EdgeInsets.only(top: 12, bottom: 96),
-              itemCount: _lists.length,
+              padding: const EdgeInsets.only(top: 10, bottom: 24),
+              itemCount: _lists.length + 1,
               itemBuilder: (_, i) {
+                if (i == _lists.length) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 14, bottom: 8),
+                    child: Center(
+                      child: GradientPillButton(
+                        icon: Icons.add_rounded,
+                        label: 'Tạo playlist mới',
+                        onTap: _create,
+                      ),
+                    ),
+                  );
+                }
                 final p = _lists[i];
                 return Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                  decoration: AppTheme.softCard(context),
+                  margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: AppTheme.softCard(context, radius: 22),
                   child: ListTile(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    leading: const GradientArt(size: 52, radius: 15, icon: Icons.queue_music_rounded, iconSize: 26),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    leading: const GradientArt(
+                      size: 52,
+                      radius: 15,
+                      icon: Icons.queue_music_rounded,
+                      iconSize: 26,
+                    ),
                     title: Text(p.name,
-                        maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
                     subtitle: Padding(
                       padding: const EdgeInsets.only(top: 3),
                       child: Text(
-                          '${_fmtDate(p.createdAt)}${p.isSynced ? '' : '  •  Chờ đồng bộ'}',
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: Theme.of(context).brightness == Brightness.dark
-                                  ? Colors.white.withOpacity(0.55)
-                                  : Colors.black54)),
+                        '${_fmtDate(p.createdAt)}${p.isSynced ? '' : ' • Chờ đồng bộ'}',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white.withOpacity(0.55)
+                              : Colors.black54,
+                        ),
+                      ),
                     ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit_outlined, size: 20),
-                          tooltip: 'Đổi tên',
-                          onPressed: () => _rename(p),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                          tooltip: 'Xóa',
-                          onPressed: () => _confirmDelete(p),
-                        ),
+                    trailing: PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert_rounded),
+                      onSelected: (v) {
+                        if (v == 'rename') _rename(p);
+                        if (v == 'delete') _confirmDelete(p);
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'rename', child: Text('Đổi tên')),
+                        PopupMenuItem(value: 'delete', child: Text('Xóa')),
                       ],
                     ),
                     onTap: () => Navigator.push(
@@ -122,20 +288,17 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
               },
             ),
     );
+    return widget.embedded ? content : AuroraBackground(child: content);
   }
 
   Future<void> _rename(Playlist p) async {
-    final c = TextEditingController(text: p.name);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Đổi tên playlist'),
-        content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'Tên mới')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
-          FilledButton(onPressed: () => Navigator.pop(context, c.text.trim()), child: const Text('Lưu')),
-        ],
-      ),
+    final name = await _showPlaylistNameDialog(
+      title: 'Đổi tên playlist',
+      subtitle: 'Nhập tên mới cho playlist của bạn',
+      hint: 'Tên mới',
+      confirmLabel: 'Lưu',
+      icon: Icons.edit_rounded,
+      initialValue: p.name,
     );
     if (name != null && name.isNotEmpty && p.id != null) {
       await _db.renamePlaylist(p.id!, name);
@@ -234,14 +397,24 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addSongs,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Thêm bài'),
-      ),
-      body: Column(
+    return AuroraBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          title: Text(widget.playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: GradientPillButton(
+                icon: Icons.add_rounded,
+                label: 'Thêm bài',
+                onTap: _addSongs,
+              ),
+            ),
+          ],
+        ),
+        body: Column(
         children: [
           GradientHeaderCard(
             icon: Icons.queue_music_rounded,
@@ -268,7 +441,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                     onAction: _addSongs,
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 96),
+                    padding: const EdgeInsets.only(bottom: 24),
                     itemCount: _songs.length,
                     itemBuilder: (_, i) {
                       final s = _songs[i];
@@ -309,6 +482,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 }

@@ -25,17 +25,22 @@ class MiniPlayer extends StatelessWidget {
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-        decoration: AppTheme.softCard(context),
+        decoration: AppTheme.softCard(context, radius: 22),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppTheme.rLg),
+          borderRadius: BorderRadius.circular(22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 10, 6, 8),
+                padding: const EdgeInsets.fromLTRB(10, 9, 8, 8),
                 child: Row(
                   children: [
-                    const GradientArt(size: 48, radius: 14, iconSize: 26),
+                    SongArt(
+                      artUri: s.artUri,
+                      size: 46,
+                      radius: 13,
+                      iconSize: 24,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -49,32 +54,49 @@ class MiniPlayer extends StatelessWidget {
                           const SizedBox(height: 3),
                           Row(
                             children: [
-                              Expanded(
-                                child: Text(s.artist,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        fontSize: 12,
-                                        color: dark
-                                            ? Colors.white.withOpacity(0.6)
-                                            : Colors.black54)),
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: s.isOnline
+                                      ? Colors.greenAccent
+                                      : const Color(0xFFA78BFA),
+                                  shape: BoxShape.circle,
+                                ),
                               ),
                               const SizedBox(width: 6),
-                              SourcePill(isOnline: s.isOnline),
+                              Expanded(
+                                child: Text(
+                                  s.isOnline
+                                      ? 'Backblaze Cloud • Online'
+                                      : '${s.artist} • Thiết bị',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: dark
+                                          ? Colors.white.withOpacity(0.65)
+                                          : Colors.black54),
+                                ),
+                              ),
                             ],
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 6),
                     Container(
+                      width: 40,
+                      height: 40,
                       decoration: AppTheme.gradientBox(radius: 999),
                       child: IconButton(
+                        padding: EdgeInsets.zero,
                         icon: Icon(
                             pc.playing
                                 ? Icons.pause_rounded
                                 : Icons.play_arrow_rounded,
-                            color: Colors.white),
+                            color: Colors.white,
+                            size: 24),
                         tooltip: pc.playing ? 'Tạm dừng' : 'Phát',
                         onPressed: pc.toggle,
                       ),

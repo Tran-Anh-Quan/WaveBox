@@ -684,7 +684,7 @@ Yêu cầu:
 - Password tuân theo password policy đã chốt.
 - Kiểm tra dữ liệu bắt buộc.
 - Không cho tạo tài khoản trùng email.
-- Không lưu plaintext password.
+- Không lưu plais ntext password.
 - Không cho Client tự truyền User ID để quyết định ID tài khoản.
 - Không tạo role.
 - Xử lý trường hợp nhiều request đăng ký cùng email.

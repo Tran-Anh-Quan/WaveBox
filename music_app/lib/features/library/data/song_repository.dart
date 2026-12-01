@@ -17,7 +17,13 @@ class SongRepository {
   Future<List<Song>> loadLocalSongs() => local.loadDeviceSongs();
 
   Future<List<dynamic>> fetchOnlineSongs() async {
-    final data = await api.get('/api/songs');
+    dynamic data;
+    try {
+      data = await api.get('/api/songs').timeout(const Duration(seconds: 12));
+    } catch (e) {
+      // Không fallback sang 127.0.0.1: trên emulator Android đó là chính máy ảo, không phải backend.
+      rethrow;
+    }
     if (data is List) return data;
     if (data is Map && data['content'] is List) return data['content'] as List;
     return [];

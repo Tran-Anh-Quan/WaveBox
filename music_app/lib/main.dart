@@ -1,15 +1,20 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'core/network/api_client.dart';
 import 'core/network/connectivity_service.dart';
 import 'core/theme/app_theme.dart';
+import 'widgets/ui_kit.dart' show artBaseUrl;
 import 'data/app_database.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/viewmodel/auth_viewmodel.dart';
 import 'features/sync/data/sync_service.dart';
 import 'player/player_controller.dart';
 import 'screens/home_screen.dart';
+import 'screens/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +26,10 @@ Future<void> main() async {
   final player = PlayerController();
   await player.initSession();
   await player.loadPrefs();
+  final prefs = await SharedPreferences.getInstance();
+  final savedJwt = prefs.getString('jwt');
+  final savedEmail = (savedJwt != null && savedJwt.isNotEmpty) ? prefs.getString('email') : null;
+  await AppDatabase().switchAccount(savedEmail);
   runApp(MusicApp(player: player));
 }
 
@@ -46,21 +55,44 @@ class _MusicAppState extends State<MusicApp> {
   @override
   void initState() {
     super.initState();
+    _loadThemePref(); // Khôi phục giao diện đã lưu
     _player = widget.player ?? PlayerController();
     // Base URL của Backend Spring Boot (UC 8.x).
-    // Cấu hình lúc chạy: flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8080
-    // Mặc định: Android emulator dùng 10.0.2.2 (ánh xạ tới localhost của máy host).
-    const baseUrl = String.fromEnvironment(
-      'API_BASE_URL',
-      defaultValue: 'http://10.0.2.2:8080',
-    );
-    _api = ApiClient(baseUrl: baseUrl);
+    // Tự động phân giải: Android emulator (10.0.2.2), Web/Desktop (127.0.0.1/localhost).
+    String defaultBaseUrl() {
+      const fromEnv = String.fromEnvironment('API_BASE_URL');
+      if (fromEnv.isNotEmpty) return fromEnv;
+      if (kIsWeb) return 'http://localhost:8080';
+      try {
+        if (Platform.isAndroid) return 'http://10.0.2.2:8080';
+      } catch (_) {}
+      return 'http://127.0.0.1:8080';
+    }
+
+    _api = ApiClient(baseUrl: defaultBaseUrl());
+    artBaseUrl = _api.baseUrl;
     _connectivity = ConnectivityService();
     final db = AppDatabase();
     _auth = AuthViewModel(repo: AuthRepository(api: _api), db: db);
     _auth.loadSaved();
     _sync = SyncService(db: db, api: _api, connectivity: _connectivity);
     _sync.startAutoSync();
+  }
+
+  /// Đọc lại lựa chọn giao diện đã lưu từ SharedPreferences.
+  Future<void> _loadThemePref() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedDark = prefs.getBool('dark_mode') ?? true;
+    if (savedDark != _dark) {
+      setState(() => _dark = savedDark);
+    }
+  }
+
+  /// Chuyển đổi sáng/tối và lưu lại để lần sau mở app vẫn giữ.
+  void _toggleTheme() async {
+    setState(() => _dark = !_dark);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('dark_mode', _dark);
   }
 
   @override
@@ -88,9 +120,11 @@ class _MusicAppState extends State<MusicApp> {
         // thiết; cache lại theo chế độ sáng/tối.
         theme: _dark ? _darkTheme : _lightTheme,
         darkTheme: _darkTheme,
-        home: HomeScreen(
-          dark: _dark,
-          onToggleTheme: () => setState(() => _dark = !_dark),
+        home: SplashScreen(
+          nextScreen: HomeScreen(
+            dark: _dark,
+            onToggleTheme: _toggleTheme,
+          ),
         ),
       ),
     );

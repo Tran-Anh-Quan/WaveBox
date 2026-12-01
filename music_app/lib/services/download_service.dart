@@ -8,6 +8,7 @@ import '../core/theme/app_theme.dart';
 import '../data/app_database.dart';
 import '../models/song.dart';
 import '../widgets/ui_kit.dart';
+import 'audio_cache_service.dart';
 
 class DownloadService {
   final AppDatabase db;
@@ -15,41 +16,77 @@ class DownloadService {
 
   Future<String> downloadSong(Song s) async {
     final dir = await getApplicationDocumentsDirectory();
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
     final ext = _extOf(s);
-    final safe = s.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+    var safe = s.title
+        .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
+        .replaceAll(RegExp(r'\s+'), '_')
+        .trim();
+    if (safe.isEmpty) safe = 'song';
+    if (safe.length > 50) safe = safe.substring(0, 50);
     final fileName = '${s.id}_$safe.$ext';
     final filePath = p.join(dir.path, fileName);
 
-    if (await File(filePath).exists()) {
+    final existing = File(filePath);
+    if (await existing.exists() && await existing.length() > 0) {
       await db.saveDownload(
           songId: s.id,
           filePath: filePath,
           format: ext,
-          fileSize: await File(filePath).length());
+          fileSize: await existing.length());
       await db.upsertSongCache(s.copyWith(isDownloaded: true));
       return filePath;
     }
 
-    // Tải theo luồng (streaming) thay vì gom toàn bộ file vào RAM.
-    //
-    // `http.get` nạp hết body vào memory trước khi trả về. Với file nhạc
-    // vài chục MB, điều này tạo một đợt tăng bộ nhớ lớn → app bị giật và có
-    // nguy cơ bị Android kill. Ghi thẳng từ stream xuống đĩa giữ mức dùng
-    // bộ nhớ ổn định.
-    final client = http.Client();
-    try {
-      final req = http.Request('GET', Uri.parse(s.data));
-      final res = await client.send(req).timeout(const Duration(seconds: 30));
-      if (res.statusCode < 200 || res.statusCode >= 300) {
-        throw Exception('Tải thất bại (HTTP ${res.statusCode})');
+    // Nếu bài hát đã được cache trọn vẹn khi phát online thì chép thẳng sang
+    // thư mục downloads, vừa nhanh vừa hoạt động kể cả khi mạng chập chờn.
+    final cached = await AudioCacheService.instance.cachedFile(s.data);
+    if (cached != null && await cached.exists() && await cached.length() > 0) {
+      await cached.copy(filePath);
+    } else {
+      final uri = Uri.tryParse(s.data.trim());
+      if (uri == null || !uri.hasScheme) {
+        throw Exception('Đường dẫn bài hát không hợp lệ');
       }
-      final f = File(filePath);
-      final sink = f.openWrite();
-      await res.stream.pipe(sink);
-      await sink.flush();
-      await sink.close();
-    } finally {
-      client.close();
+
+      // Tải theo luồng (streaming) thay vì gom toàn bộ file vào RAM.
+      final tempFile = File('$filePath.part');
+      final client = http.Client();
+      try {
+        final req = http.Request('GET', uri);
+        final res = await client.send(req).timeout(const Duration(seconds: 30));
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          throw Exception('Tải thất bại (HTTP ${res.statusCode})');
+        }
+        final sink = tempFile.openWrite();
+        try {
+          await for (final chunk
+              in res.stream.timeout(const Duration(seconds: 45))) {
+            sink.add(chunk);
+          }
+          await sink.flush();
+        } finally {
+          await sink.close();
+        }
+        if (!await tempFile.exists() || await tempFile.length() <= 0) {
+          throw Exception('Tệp tải về bị rỗng');
+        }
+        if (await existing.exists()) {
+          await existing.delete();
+        }
+        await tempFile.rename(filePath);
+      } catch (_) {
+        if (await tempFile.exists()) {
+          try {
+            await tempFile.delete();
+          } catch (_) {}
+        }
+        rethrow;
+      } finally {
+        client.close();
+      }
     }
     final size = await File(filePath).length();
     await db.saveDownload(
@@ -131,14 +168,27 @@ class SongDetailScreen extends StatefulWidget {
 class _SongDetailScreenState extends State<SongDetailScreen> {
   Map<String, String>? _fileRows;
   bool _busy = false;
+  late bool _isDownloaded;
 
   @override
   void initState() {
     super.initState();
+    _isDownloaded = widget.song.isDownloaded;
     _load();
   }
 
   Future<void> _load() async {
+    final downloadedPath = await AppDatabase().getDownloadPath(widget.song.id);
+    if (downloadedPath != null) {
+      final rows = await DownloadService.fileInfo(downloadedPath);
+      if (mounted) {
+        setState(() {
+          _isDownloaded = true;
+          _fileRows = rows;
+        });
+      }
+      return;
+    }
     if (widget.song.isOnline) return;
     final rows = await DownloadService.fileInfo(widget.song.data);
     if (mounted) setState(() => _fileRows = rows);
@@ -154,162 +204,213 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final s = widget.song;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Chi tiết bài hát'),
-        actions: [
-          IconButton(
-            icon: Icon(
-                widget.isFavorite
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_border_rounded,
-                color: widget.isFavorite ? Colors.pinkAccent : null),
-            onPressed: widget.onToggleFavorite,
-            tooltip: widget.isFavorite ? 'Bỏ thích' : 'Thích',
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            height: 190,
-            decoration: AppTheme.gradientBox(radius: 24),
-            child: Stack(
-              children: [
-                const Center(
-                    child: Icon(Icons.music_note_rounded,
-                        color: Colors.white, size: 72)),
-                Positioned(
-                  left: 14,
-                  bottom: 14,
-                  child: SourcePill(
-                      isOnline: s.isOnline,
-                      isDownloaded: s.isDownloaded),
-                ),
-                Positioned(
-                  right: 14,
-                  top: 14,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.35),
-                        borderRadius: BorderRadius.circular(999)),
-                    child: Text(
-                        (s.format ??
-                                s.data.split('.').last.split('?').first)
-                            .toUpperCase(),
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700)),
-                  ),
-                ),
-              ],
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return AuroraBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          title: const Text('Chi tiết bài hát'),
+          actions: [
+            IconButton(
+              icon: Icon(
+                  widget.isFavorite
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  color: widget.isFavorite ? const Color(0xFFEC4899) : null),
+              onPressed: widget.onToggleFavorite,
+              tooltip: widget.isFavorite ? 'Bỏ thích' : 'Thích',
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(s.title,
-                    style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        height: 1.25)),
-                const SizedBox(height: 4),
-                Text('${s.artist} • ${s.album}',
-                    style: TextStyle(
-                        fontSize: 14,
-                        color: Theme.of(context).brightness ==
-                                Brightness.dark
-                            ? Colors.white60
-                            : Colors.black54)),
-              ],
-            ),
-          ),
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            decoration: AppTheme.softCard(context),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Thông tin',
-                    style:
-                        TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                const SizedBox(height: 4),
-                DetailRow(
-                    label: 'Nguồn',
-                    value: s.isOnline
-                        ? 'Trực tuyến — streaming'
-                        : 'Bộ nhớ máy — offline'),
-                DetailRow(label: 'Nghệ sĩ', value: s.artist),
-                DetailRow(label: 'Album', value: s.album),
-                DetailRow(label: 'Thời lượng', value: _duration),
-                if (s.fileSize > 0)
-                  DetailRow(
-                      label: 'Dung lượng',
-                      value: DownloadService._fmtSize(s.fileSize)),
-                DetailRow(
-                    label: 'Trạng thái',
-                    value: s.isDownloaded
-                        ? 'Đã tải về máy'
-                        : 'Chưa tải về máy'),
-              ],
-            ),
-          ),
-          if (_fileRows != null)
+          ],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.only(bottom: 28),
+          children: [
             Container(
-              margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              decoration: AppTheme.softCard(context),
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              height: 200,
+              decoration: AppTheme.softCard(context, radius: 24),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    SongArt(
+                      artUri: s.artUri,
+                      size: 200,
+                      radius: 24,
+                      iconSize: 72,
+                    ),
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.transparent,
+                            Colors.black.withOpacity(0.45),
+                          ],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 14,
+                      bottom: 14,
+                      child: SourcePill(
+                          isOnline: s.isOnline, isDownloaded: _isDownloaded),
+                    ),
+                    Positioned(
+                      right: 14,
+                      top: 14,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.45),
+                            borderRadius: BorderRadius.circular(999)),
+                        child: Text(
+                            (s.format ??
+                                    s.data.split('.').last.split('?').first)
+                                .toUpperCase(),
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Tệp trên thiết bị',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800, fontSize: 14)),
+                  Text(s.title,
+                      style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          height: 1.25)),
                   const SizedBox(height: 4),
-                  for (final e in _fileRows!.entries)
-                    DetailRow(label: e.key, value: e.value),
+                  Text('${s.artist} • ${s.album}',
+                      style: TextStyle(
+                          fontSize: 14,
+                          color: dark ? Colors.white60 : Colors.black54)),
                 ],
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _busy ? null : _onMainAction,
-                icon: Icon(s.isDownloaded
-                    ? Icons.delete_outline_rounded
-                    : Icons.download_rounded),
-                label: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(_busy
-                      ? 'Đang xử lý...'
-                      : (s.isDownloaded ? 'Xóa bản tải' : 'Tải về máy')),
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              decoration: AppTheme.softCard(context, radius: 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Thông tin',
+                      style:
+                          TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                  const SizedBox(height: 4),
+                  DetailRow(
+                      label: 'Nguồn',
+                      value: s.isOnline
+                          ? 'Trực tuyến — streaming'
+                          : 'Bộ nhớ máy — offline'),
+                  DetailRow(label: 'Nghệ sĩ', value: s.artist),
+                  DetailRow(label: 'Album', value: s.album),
+                  DetailRow(label: 'Thời lượng', value: _duration),
+                  if (s.fileSize > 0)
+                    DetailRow(
+                        label: 'Dung lượng',
+                        value: DownloadService._fmtSize(s.fileSize)),
+                  DetailRow(
+                      label: 'Trạng thái',
+                      value: _isDownloaded
+                          ? 'Đã tải về máy'
+                          : 'Chưa tải về máy'),
+                ],
+              ),
+            ),
+            if (_fileRows != null)
+              Container(
+                margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                decoration: AppTheme.softCard(context, radius: 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Tệp trên thiết bị',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w800, fontSize: 14)),
+                    const SizedBox(height: 4),
+                    for (final e in _fileRows!.entries)
+                      DetailRow(label: e.key, value: e.value),
+                  ],
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+              child: SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: _busy ? null : _onMainAction,
+                    child: Ink(
+                      decoration: _isDownloaded
+                          ? BoxDecoration(
+                              color: Colors.redAccent.withOpacity(0.16),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                  color: Colors.redAccent.withOpacity(0.5)),
+                            )
+                          : AppTheme.gradientBox(radius: 999),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            _isDownloaded
+                                ? Icons.delete_outline_rounded
+                                : Icons.download_rounded,
+                            color:
+                                _isDownloaded ? Colors.redAccent : Colors.white,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            _busy
+                                ? 'Đang xử lý...'
+                                : (_isDownloaded
+                                    ? 'Xóa bản tải'
+                                    : 'Tải về máy'),
+                            style: TextStyle(
+                              color: _isDownloaded
+                                  ? Colors.redAccent
+                                  : Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-          if (!s.isOnline && !s.isDownloaded)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-              child: Text('Bài này đã nằm trên máy nên không cần tải thêm.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).brightness ==
-                              Brightness.dark
-                          ? Colors.white54
-                          : Colors.black54)),
-            ),
-        ],
+            if (!s.isOnline && !_isDownloaded)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: Text('Bài này đã nằm trên máy nên không cần tải thêm.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: dark ? Colors.white54 : Colors.black54)),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -319,9 +420,13 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
     setState(() => _busy = true);
     try {
       final svc = DownloadService(db: AppDatabase());
-      if (s.isDownloaded) {
+      if (_isDownloaded) {
         await svc.deleteDownload(s);
         if (mounted) {
+          setState(() {
+            _isDownloaded = false;
+            _fileRows = null;
+          });
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
               content: Text('Đã xóa bản tải để giải phóng bộ nhớ')));
           Navigator.pop(context, 'deleted');
@@ -336,6 +441,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
         } else {
           await svc.downloadSong(s);
           if (mounted) {
+            setState(() => _isDownloaded = true);
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                 content: Text('Đã tải về máy để nghe offline')));
             Navigator.pop(context, 'downloaded');
