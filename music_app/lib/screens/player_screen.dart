@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_theme.dart';
 import '../data/app_database.dart';
@@ -6,6 +9,7 @@ import '../models/catalog.dart';
 import '../models/song.dart';
 import '../player/player_controller.dart';
 import '../services/download_service.dart';
+import '../services/lyrics_service.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/ui_kit.dart';
 
@@ -17,11 +21,11 @@ class PlayerScreen extends StatefulWidget {
 
 class _PlayerScreenState extends State<PlayerScreen>
     with SingleTickerProviderStateMixin {
-  int _page = 0;
+  int _page = 1;
   PageController? _pageCtrl;
   AnimationController? _discCtrl;
 
-  PageController get _pager => _pageCtrl ??= PageController();
+  PageController get _pager => _pageCtrl ??= PageController(initialPage: 1);
   AnimationController get _disc => _discCtrl ??= AnimationController(
         vsync: this,
         duration: const Duration(seconds: 18),
@@ -156,18 +160,20 @@ class _PlayerScreenState extends State<PlayerScreen>
                       child: Column(
                         children: [
                           Text(
-                            _page == 0 ? 'PHÁT TỪ' : 'Thông tin',
+                            _page == 1
+                                ? 'PHÁT TỪ'
+                                : (_page == 0 ? 'Thông tin' : 'Lời bài hát'),
                             style: TextStyle(
-                              fontSize: _page == 0 ? 11 : 15,
-                              letterSpacing: _page == 0 ? 2 : 0.2,
+                              fontSize: _page == 1 ? 11 : 15,
+                              letterSpacing: _page == 1 ? 2 : 0.2,
                               fontWeight:
-                                  _page == 0 ? FontWeight.w600 : FontWeight.w800,
-                              color: _page == 0
+                                  _page == 1 ? FontWeight.w600 : FontWeight.w800,
+                              color: _page == 1
                                   ? (dark ? Colors.white60 : Colors.black54)
                                   : null,
                             ),
                           ),
-                          if (_page == 0) ...[
+                          if (_page == 1) ...[
                             const SizedBox(height: 1),
                             const Text(
                               'Wavebox Player',
@@ -176,13 +182,15 @@ class _PlayerScreenState extends State<PlayerScreen>
                             ),
                           ],
                           const SizedBox(height: 5),
-                          // Chỉ báo 2 trang (- •)
+                          // Chỉ báo 3 trang (Thông tin - Đĩa nhạc - Lời bài hát)
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               _pageDot(_page == 0, dark),
                               const SizedBox(width: 5),
                               _pageDot(_page == 1, dark),
+                              const SizedBox(width: 5),
+                              _pageDot(_page == 2, dark),
                             ],
                           ),
                         ],
@@ -197,14 +205,15 @@ class _PlayerScreenState extends State<PlayerScreen>
                 ),
               ),
 
-              // ── 2. PageView 2 trang: Đĩa tròn quay <-> Thông tin & Nhạc gợi ý ──
+              // ── 2. PageView 3 trang: Thông tin <-> Đĩa tròn quay (giữa) <-> Lời bài hát ──
               Expanded(
                 child: PageView(
                   controller: _pager,
                   onPageChanged: (i) => setState(() => _page = i),
                   children: [
-                    _buildDiscPage(context, pc, s, dark),
                     _buildInfoPage(context, pc, s, dark),
+                    _buildDiscPage(context, pc, s, dark),
+                    _LyricsPage(song: s, pc: pc),
                   ],
                 ),
               ),
@@ -776,17 +785,31 @@ class _PlayerScreenState extends State<PlayerScreen>
                 const SizedBox(height: 6),
                 _sheetItem(
                   ctx,
-                  icon: _page == 0
+                  icon: _page == 1
                       ? Icons.info_outline_rounded
                       : Icons.album_rounded,
                   color: const Color(0xFFA78BFA),
-                  title: _page == 0
+                  title: _page == 1
                       ? 'Xem thông tin & gợi ý'
                       : 'Quay lại đĩa nhạc',
                   onTap: () {
                     Navigator.pop(ctx);
                     _pager.animateToPage(
-                      _page == 0 ? 1 : 0,
+                      _page == 1 ? 0 : 1,
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                    );
+                  },
+                ),
+                _sheetItem(
+                  ctx,
+                  icon: Icons.lyrics_outlined,
+                  color: const Color(0xFFFDE047),
+                  title: 'Lời bài hát',
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _pager.animateToPage(
+                      2,
                       duration: const Duration(milliseconds: 280),
                       curve: Curves.easeOutCubic,
                     );
@@ -1153,6 +1176,332 @@ class _SeekBarState extends State<_SeekBar> {
               ),
             ),
           ],
+        );
+      },
+    );
+  }
+}
+
+/// Trang 2 (vuốt sang trái tiếp): Lời bài hát đồng bộ theo thời gian phát.
+class _LyricsPage extends StatefulWidget {
+  final Song song;
+  final PlayerController pc;
+  const _LyricsPage({required this.song, required this.pc});
+
+  @override
+  State<_LyricsPage> createState() => _LyricsPageState();
+}
+
+class _LyricsPageState extends State<_LyricsPage> {
+  final ScrollController _scroll = ScrollController();
+  LyricsData? _data;
+  bool _loading = true;
+  int _lastActive = -1;
+  List<GlobalKey> _lineKeys = [];
+  bool _userScrolling = false;
+  Timer? _resumeScrollTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant _LyricsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.song.id != widget.song.id) {
+      _lastActive = -1;
+      _load();
+    }
+  }
+
+  @override
+  void dispose() {
+    _resumeScrollTimer?.cancel();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load({bool forceRefresh = false}) async {
+    final targetId = widget.song.id;
+    setState(() => _loading = true);
+    LyricsData? res;
+    try {
+      res = await LyricsService.instance
+          .loadLyrics(widget.song, forceRefresh: forceRefresh);
+    } catch (_) {
+      res = null;
+    }
+    if (!mounted || widget.song.id != targetId) return;
+    setState(() {
+      _data = res;
+      _lineKeys = List.generate(res?.lines.length ?? 0, (_) => GlobalKey());
+      _loading = false;
+      _lastActive = -1;
+    });
+  }
+
+  void _scrollToActive(int idx) {
+    if (_userScrolling || idx < 0 || idx >= _lineKeys.length) return;
+    final ctx = _lineKeys[idx].currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      alignment: 0.45,
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  Future<void> _editLyricsDialog() async {
+    final ctrl = TextEditingController(text: _data?.rawText ?? '');
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Dán / Sửa lời bài hát'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: TextField(
+            controller: ctrl,
+            maxLines: 12,
+            minLines: 6,
+            decoration: const InputDecoration(
+              hintText:
+                  'Dán lời bài hát hoặc định dạng .lrc\nVí dụ:\n[00:12.50] Câu hát đầu tiên...',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text),
+            child: const Text('Lưu'),
+          ),
+        ],
+      ),
+    );
+    Future.delayed(const Duration(milliseconds: 500), ctrl.dispose);
+    if (saved == null || saved.trim().isEmpty) return;
+    final res = await LyricsService.instance.saveCustomLyrics(widget.song, saved);
+    if (!mounted || res == null) return;
+    setState(() {
+      _data = res;
+      _lineKeys = List.generate(res.lines.length, (_) => GlobalKey());
+      _lastActive = -1;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final s = widget.song;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+      child: Column(
+        children: [
+          // ── Thẻ bài hát thu gọn + nút sửa / tải lại lời ──
+          Row(
+            children: [
+              SongArt(artUri: s.artUri, size: 46, radius: 10, iconSize: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 15),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      s.artist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: dark ? Colors.white60 : Colors.black54,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.edit_note_rounded, size: 22),
+                tooltip: 'Dán / sửa lời bài hát',
+                onPressed: _editLyricsDialog,
+              ),
+              IconButton(
+                icon: const Icon(Icons.refresh_rounded, size: 20),
+                tooltip: 'Tìm lại lời online',
+                onPressed: _loading ? null : () => _load(forceRefresh: true),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Expanded(child: _buildBody(dark)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody(bool dark) {
+    if (_loading) {
+      return const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(strokeWidth: 2.5),
+            SizedBox(height: 12),
+            Text('Đang tìm lời bài hát...'),
+          ],
+        ),
+      );
+    }
+
+    final data = _data;
+    if (data == null || data.lines.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.lyrics_outlined,
+              size: 52,
+              color: dark ? Colors.white38 : Colors.black38,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Chưa tìm thấy lời bài hát',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: dark ? Colors.white70 : Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Bạn có thể thử tìm lại hoặc tự dán lời bài hát.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: dark ? Colors.white54 : Colors.black54,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 10,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => _load(forceRefresh: true),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Tìm lại'),
+                ),
+                FilledButton.icon(
+                  onPressed: _editLyricsDialog,
+                  icon: const Icon(Icons.edit_note_rounded, size: 18),
+                  label: const Text('Thêm lời'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ValueListenableBuilder<Duration>(
+      valueListenable: widget.pc.positionNotifier,
+      builder: (context, pos, _) {
+        final active =
+            data.isSynced ? LyricsService.activeIndex(data.lines, pos) : -1;
+        if (active != _lastActive) {
+          _lastActive = active;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _scrollToActive(active);
+          });
+        }
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final topPad = constraints.maxHeight * 0.40;
+            final bottomPad = constraints.maxHeight * 0.46;
+            final activeColor =
+                dark ? const Color(0xFFFDE047) : const Color(0xFFEC4899);
+            final inactiveColor = dark ? Colors.white54 : Colors.black45;
+
+            return ShaderMask(
+              shaderCallback: (rect) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.transparent,
+                  Colors.white,
+                  Colors.white,
+                  Colors.transparent,
+                ],
+                stops: [0.0, 0.08, 0.88, 1.0],
+              ).createShader(rect),
+              blendMode: BlendMode.dstIn,
+              child: NotificationListener<UserScrollNotification>(
+                onNotification: (n) {
+                  if (n.direction != ScrollDirection.idle) {
+                    _userScrolling = true;
+                    _resumeScrollTimer?.cancel();
+                    _resumeScrollTimer = Timer(const Duration(seconds: 4), () {
+                      _userScrolling = false;
+                    });
+                  }
+                  return false;
+                },
+                child: SingleChildScrollView(
+                  controller: _scroll,
+                  padding: EdgeInsets.only(top: topPad, bottom: bottomPad),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < data.lines.length; i++)
+                        GestureDetector(
+                          key: _lineKeys[i],
+                          behavior: HitTestBehavior.opaque,
+                          onTap: data.lines[i].time == null
+                              ? null
+                              : () {
+                                  _userScrolling = false;
+                                  _resumeScrollTimer?.cancel();
+                                  widget.pc.seek(data.lines[i].time!);
+                                },
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: AnimatedDefaultTextStyle(
+                              duration: const Duration(milliseconds: 220),
+                              style: TextStyle(
+                                fontSize: i == active ? 20 : 17.5,
+                                height: 1.4,
+                                fontWeight: i == active
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color:
+                                    i == active ? activeColor : inactiveColor,
+                              ),
+                              child: Text(data.lines[i].text),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         );
       },
     );

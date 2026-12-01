@@ -59,8 +59,13 @@ public class AdminSongController {
             Id3MetadataResult id3 = id3MetadataService.extractMetadata(file);
 
             String finalTitle = (customTitle != null && !customTitle.isBlank()) ? customTitle.trim() : id3.getTitle();
-            String finalArtist = (customArtist != null && !customArtist.isBlank()) ? customArtist.trim() : id3.getArtist();
-            String finalAlbum = (customAlbum != null && !customAlbum.isBlank()) ? customAlbum.trim() : id3.getAlbum();
+            boolean hasCustomArtist = customArtist != null && !customArtist.isBlank()
+                    && !customArtist.trim().equalsIgnoreCase("Unknown Artist");
+            String finalArtist = hasCustomArtist ? customArtist.trim() : id3.getArtist();
+            boolean hasCustomAlbum = customAlbum != null && !customAlbum.isBlank()
+                    && !(customAlbum.trim().equalsIgnoreCase("Single")
+                        && id3.getAlbum() != null && !id3.getAlbum().equalsIgnoreCase("Single"));
+            String finalAlbum = hasCustomAlbum ? customAlbum.trim() : id3.getAlbum();
             String finalGenre = (customGenre != null && !customGenre.isBlank()) ? customGenre.trim() : id3.getGenre();
 
             // Bước 3 & 4: Upload file MP3 và Ảnh bìa lên Backblaze B2
@@ -148,6 +153,23 @@ public class AdminSongController {
                         "message", "Lỗi cập nhật ảnh bìa: " + e.getMessage()
                 ));
             }
+        }).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /**
+     * Xóa bài hát khỏi Database và xóa luôn file nhạc/ảnh bìa trên Backblaze B2.
+     */
+    @DeleteMapping("/songs/{id}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<?> deleteSong(@PathVariable Long id) {
+        return songRepository.findById(id).<ResponseEntity<?>>map(song -> {
+            backblazeB2Service.deleteObjectByUrl(song.getStreamUrl());
+            backblazeB2Service.deleteObjectByUrl(song.getCoverUrl());
+            songRepository.delete(song);
+            return ResponseEntity.ok(Map.of(
+                    "message", "Đã xóa bài hát khỏi Cloud và Database!",
+                    "deletedId", id
+            ));
         }).orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

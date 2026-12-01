@@ -41,14 +41,30 @@ public class SongController {
     private synchronized void syncFromBackblazeIfNeeded() {
         if (!backblazeB2Service.isConnectedToB2()) return;
         long now = System.currentTimeMillis();
-        if (now - lastB2SyncAt < 30_000) return;
+        if (now - lastB2SyncAt < 5_000) return;
         lastB2SyncAt = now;
 
-        List<S3Object> objects = backblazeB2Service.listAudioObjects();
-        if (objects.isEmpty()) return;
+        List<S3Object> objects = backblazeB2Service.listAudioObjectsOrNull();
+        if (objects == null) return;
+
+        Set<String> liveKeys = objects.stream()
+                .map(S3Object::key)
+                .collect(Collectors.toSet());
 
         List<Song> existing = songRepository.findAll();
-        Set<String> existingUrls = existing.stream()
+        // Xóa khỏi CSDL các bài hát trỏ tới Backblaze B2 nhưng file không còn trên bucket
+        for (Song s : existing) {
+            String url = s.getStreamUrl();
+            if (url == null || !url.contains("backblazeb2.com")) continue;
+            boolean stillOnB2 = liveKeys.stream()
+                    .anyMatch(k -> url.endsWith("/" + k) || url.equals(backblazeB2Service.buildObjectUrl(k)));
+            if (!stillOnB2) {
+                songRepository.delete(s);
+            }
+        }
+
+        List<Song> remaining = songRepository.findAll();
+        Set<String> existingUrls = remaining.stream()
                 .map(Song::getStreamUrl)
                 .filter(u -> u != null)
                 .collect(Collectors.toSet());

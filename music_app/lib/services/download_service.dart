@@ -8,6 +8,7 @@ import '../core/theme/app_theme.dart';
 import '../data/app_database.dart';
 import '../models/song.dart';
 import '../widgets/ui_kit.dart';
+import 'audio_cache_service.dart';
 
 class DownloadService {
   final AppDatabase db;
@@ -15,8 +16,16 @@ class DownloadService {
 
   Future<String> downloadSong(Song s) async {
     final dir = await getApplicationDocumentsDirectory();
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
     final ext = _extOf(s);
-    final safe = s.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+    var safe = s.title
+        .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
+        .replaceAll(RegExp(r'\s+'), '_')
+        .trim();
+    if (safe.isEmpty) safe = 'song';
+    if (safe.length > 50) safe = safe.substring(0, 50);
     final fileName = '${s.id}_$safe.$ext';
     final filePath = p.join(dir.path, fileName);
 
@@ -31,40 +40,53 @@ class DownloadService {
       return filePath;
     }
 
-    // Tải theo luồng (streaming) thay vì gom toàn bộ file vào RAM.
-    //
-    // `http.get` nạp hết body vào memory trước khi trả về. Với file nhạc
-    // vài chục MB, điều này tạo một đợt tăng bộ nhớ lớn → app bị giật và có
-    // nguy cơ bị Android kill. Ghi thẳng từ stream xuống đĩa giữ mức dùng
-    // bộ nhớ ổn định.
-    final tempFile = File('$filePath.part');
-    final client = http.Client();
-    try {
-      final req = http.Request('GET', Uri.parse(s.data));
-      final res = await client.send(req).timeout(const Duration(seconds: 30));
-      if (res.statusCode < 200 || res.statusCode >= 300) {
-        throw Exception('Tải thất bại (HTTP ${res.statusCode})');
+    // Nếu bài hát đã được cache trọn vẹn khi phát online thì chép thẳng sang
+    // thư mục downloads, vừa nhanh vừa hoạt động kể cả khi mạng chập chờn.
+    final cached = await AudioCacheService.instance.cachedFile(s.data);
+    if (cached != null && await cached.exists() && await cached.length() > 0) {
+      await cached.copy(filePath);
+    } else {
+      final uri = Uri.tryParse(s.data.trim());
+      if (uri == null || !uri.hasScheme) {
+        throw Exception('Đường dẫn bài hát không hợp lệ');
       }
-      final sink = tempFile.openWrite();
-      // `Stream.pipe` tự flush và đóng `sink` khi stream kết thúc; không gọi
-      // `sink.flush()`/`sink.close()` sau `pipe` vì sẽ ném `StreamSink is closed`.
-      await res.stream.pipe(sink);
-      if (!await tempFile.exists() || await tempFile.length() <= 0) {
-        throw Exception('Tệp tải về bị rỗng');
-      }
-      if (await existing.exists()) {
-        await existing.delete();
-      }
-      await tempFile.rename(filePath);
-    } catch (_) {
-      if (await tempFile.exists()) {
+
+      // Tải theo luồng (streaming) thay vì gom toàn bộ file vào RAM.
+      final tempFile = File('$filePath.part');
+      final client = http.Client();
+      try {
+        final req = http.Request('GET', uri);
+        final res = await client.send(req).timeout(const Duration(seconds: 30));
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          throw Exception('Tải thất bại (HTTP ${res.statusCode})');
+        }
+        final sink = tempFile.openWrite();
         try {
-          await tempFile.delete();
-        } catch (_) {}
+          await for (final chunk
+              in res.stream.timeout(const Duration(seconds: 45))) {
+            sink.add(chunk);
+          }
+          await sink.flush();
+        } finally {
+          await sink.close();
+        }
+        if (!await tempFile.exists() || await tempFile.length() <= 0) {
+          throw Exception('Tệp tải về bị rỗng');
+        }
+        if (await existing.exists()) {
+          await existing.delete();
+        }
+        await tempFile.rename(filePath);
+      } catch (_) {
+        if (await tempFile.exists()) {
+          try {
+            await tempFile.delete();
+          } catch (_) {}
+        }
+        rethrow;
+      } finally {
+        client.close();
       }
-      rethrow;
-    } finally {
-      client.close();
     }
     final size = await File(filePath).length();
     await db.saveDownload(
@@ -146,14 +168,27 @@ class SongDetailScreen extends StatefulWidget {
 class _SongDetailScreenState extends State<SongDetailScreen> {
   Map<String, String>? _fileRows;
   bool _busy = false;
+  late bool _isDownloaded;
 
   @override
   void initState() {
     super.initState();
+    _isDownloaded = widget.song.isDownloaded;
     _load();
   }
 
   Future<void> _load() async {
+    final downloadedPath = await AppDatabase().getDownloadPath(widget.song.id);
+    if (downloadedPath != null) {
+      final rows = await DownloadService.fileInfo(downloadedPath);
+      if (mounted) {
+        setState(() {
+          _isDownloaded = true;
+          _fileRows = rows;
+        });
+      }
+      return;
+    }
     if (widget.song.isOnline) return;
     final rows = await DownloadService.fileInfo(widget.song.data);
     if (mounted) setState(() => _fileRows = rows);
@@ -222,7 +257,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                       left: 14,
                       bottom: 14,
                       child: SourcePill(
-                          isOnline: s.isOnline, isDownloaded: s.isDownloaded),
+                          isOnline: s.isOnline, isDownloaded: _isDownloaded),
                     ),
                     Positioned(
                       right: 14,
@@ -290,7 +325,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                         value: DownloadService._fmtSize(s.fileSize)),
                   DetailRow(
                       label: 'Trạng thái',
-                      value: s.isDownloaded
+                      value: _isDownloaded
                           ? 'Đã tải về máy'
                           : 'Chưa tải về máy'),
                 ],
@@ -324,7 +359,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                     borderRadius: BorderRadius.circular(999),
                     onTap: _busy ? null : _onMainAction,
                     child: Ink(
-                      decoration: s.isDownloaded
+                      decoration: _isDownloaded
                           ? BoxDecoration(
                               color: Colors.redAccent.withOpacity(0.16),
                               borderRadius: BorderRadius.circular(999),
@@ -336,22 +371,22 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            s.isDownloaded
+                            _isDownloaded
                                 ? Icons.delete_outline_rounded
                                 : Icons.download_rounded,
                             color:
-                                s.isDownloaded ? Colors.redAccent : Colors.white,
+                                _isDownloaded ? Colors.redAccent : Colors.white,
                             size: 20,
                           ),
                           const SizedBox(width: 8),
                           Text(
                             _busy
                                 ? 'Đang xử lý...'
-                                : (s.isDownloaded
+                                : (_isDownloaded
                                     ? 'Xóa bản tải'
                                     : 'Tải về máy'),
                             style: TextStyle(
-                              color: s.isDownloaded
+                              color: _isDownloaded
                                   ? Colors.redAccent
                                   : Colors.white,
                               fontWeight: FontWeight.w700,
@@ -365,7 +400,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                 ),
               ),
             ),
-            if (!s.isOnline && !s.isDownloaded)
+            if (!s.isOnline && !_isDownloaded)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
                 child: Text('Bài này đã nằm trên máy nên không cần tải thêm.',
@@ -385,9 +420,13 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
     setState(() => _busy = true);
     try {
       final svc = DownloadService(db: AppDatabase());
-      if (s.isDownloaded) {
+      if (_isDownloaded) {
         await svc.deleteDownload(s);
         if (mounted) {
+          setState(() {
+            _isDownloaded = false;
+            _fileRows = null;
+          });
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
               content: Text('Đã xóa bản tải để giải phóng bộ nhớ')));
           Navigator.pop(context, 'deleted');
@@ -402,6 +441,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
         } else {
           await svc.downloadSong(s);
           if (mounted) {
+            setState(() => _isDownloaded = true);
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                 content: Text('Đã tải về máy để nghe offline')));
             Navigator.pop(context, 'downloaded');

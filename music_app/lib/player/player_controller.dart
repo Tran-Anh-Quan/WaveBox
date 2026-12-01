@@ -173,16 +173,23 @@ class PlayerController extends ChangeNotifier {
     try {
       final source = await _buildSource(s);
       if (seq != _playSeq) return;
-      final loadedDur = await _player.setAudioSource(source);
+      final loadedDur = await _player
+          .setAudioSource(source)
+          .timeout(const Duration(seconds: 15));
       if (seq != _playSeq) return;
       if (loadedDur != null && loadedDur > Duration.zero) {
         duration = loadedDur;
         durationNotifier.value = loadedDur;
       }
       _consecutiveErrors = 0;
+      loading = false;
+      notifyListeners();
       await _player.setVolume(1.0);
-      await _player.play();
+      unawaited(_player.play());
       unawaited(_db.pushHistory(s));
+      if (s.isOnline || s.data.startsWith('http')) {
+        unawaited(AudioCacheService.instance.prefetch(s.data));
+      }
       // Tải trước bài kế tiếp để lần chuyển bài sau không phải chờ mạng.
       unawaited(_prefetchNext());
     } on PlayerInterruptedException {
@@ -237,7 +244,6 @@ class PlayerController extends ChangeNotifier {
     if (cached != null) {
       return AudioSource.uri(Uri.file(cached.path), tag: tag);
     }
-    unawaited(AudioCacheService.instance.prefetch(s.data));
     return AudioSource.uri(Uri.parse(s.data), tag: tag);
   }
 

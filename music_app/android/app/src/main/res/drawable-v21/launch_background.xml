@@ -1,12 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Nền tối giống splash Flutter -->
-    <item android:drawable="@android:color/black" />
-
-    <!-- Hiện icon launcher ở giữa trong lúc Flutter engine load -->
+    <!-- Nền tối đồng bộ với SplashScreen Flutter, không hiện icon trùng -->
     <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/ic_launcher" />
+        <color android:color="#121212" />
     </item>
 </layer-list>

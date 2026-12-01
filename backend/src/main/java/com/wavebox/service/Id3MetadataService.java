@@ -60,6 +60,8 @@ public class Id3MetadataService {
                 }
                 if (id3v2.getArtist() != null && !id3v2.getArtist().isBlank()) {
                     builder.artist(id3v2.getArtist().trim());
+                } else if (id3v2.getAlbumArtist() != null && !id3v2.getAlbumArtist().isBlank()) {
+                    builder.artist(id3v2.getAlbumArtist().trim());
                 }
                 if (id3v2.getAlbum() != null && !id3v2.getAlbum().isBlank()) {
                     builder.album(id3v2.getAlbum().trim());

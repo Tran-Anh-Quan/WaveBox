@@ -19,7 +19,7 @@ class SongRepository {
   Future<List<dynamic>> fetchOnlineSongs() async {
     dynamic data;
     try {
-      data = await api.get('/api/songs').timeout(const Duration(seconds: 4));
+      data = await api.get('/api/songs').timeout(const Duration(seconds: 12));
     } catch (e) {
       if (api.baseUrl.contains('10.0.2.2')) {
         final localApi = ApiClient(

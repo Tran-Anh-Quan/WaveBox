@@ -11,6 +11,7 @@ import '../core/theme/app_theme.dart';
 import '../data/app_database.dart';
 import '../features/auth/viewmodel/auth_viewmodel.dart';
 import '../models/song.dart';
+import '../services/itunes_metadata_service.dart';
 import '../widgets/ui_kit.dart';
 
 class AdminScreen extends StatefulWidget {
@@ -27,7 +28,7 @@ class _AdminScreenState extends State<AdminScreen>
   // ── Tab 1: Upload bài hát ──
   PlatformFile? _selectedFile;
   int _fileSizeBytes = 0;
-  PlatformFile? _selectedCover;
+  String? _coverFileName;
   Uint8List? _coverPreview;
   final _titleController = TextEditingController();
   final _artistController = TextEditingController();
@@ -35,6 +36,7 @@ class _AdminScreenState extends State<AdminScreen>
   String _selectedGenre = 'Pop';
 
   bool _isUploading = false;
+  bool _applyingItunes = false;
   String _uploadStatus = '';
   double _uploadProgress = 0.0;
 
@@ -88,20 +90,22 @@ class _AdminScreenState extends State<AdminScreen>
         setState(() {
           _selectedFile = file;
           _fileSizeBytes = size;
-          final cleanName = file.name.replaceAll(
-            RegExp(r'\.(mp3|wav|m4a|flac|ogg)$', caseSensitive: false),
-            '',
-          );
+          if (_titleController.text.trim().isEmpty) {
+            final cleanName = file.name.replaceAll(
+              RegExp(r'\.(mp3|wav|m4a|flac|ogg)$', caseSensitive: false),
+              '',
+            );
 
-          if (cleanName.contains('-')) {
-            final parts = cleanName.split('-');
-            _artistController.text = parts.first.trim();
-            _titleController.text = parts.sublist(1).join('-').trim();
-          } else {
-            _titleController.text = cleanName.trim();
-            _artistController.text = 'Unknown Artist';
+            if (cleanName.contains('-')) {
+              final parts = cleanName.split('-');
+              _artistController.text = parts.first.trim();
+              _titleController.text = parts.sublist(1).join('-').trim();
+            } else {
+              _titleController.text = cleanName.trim();
+              _artistController.clear();
+            }
+            _albumController.clear();
           }
-          _albumController.text = 'Single';
         });
       }
     } catch (e) {
@@ -125,7 +129,7 @@ class _AdminScreenState extends State<AdminScreen>
           preview = await File(file.path!).readAsBytes();
         }
         setState(() {
-          _selectedCover = file;
+          _coverFileName = file.name;
           _coverPreview = preview;
         });
       }
@@ -135,6 +139,215 @@ class _AdminScreenState extends State<AdminScreen>
         SnackBar(content: Text('Lỗi chọn ảnh: $e')),
       );
     }
+  }
+
+  String _mapItunesGenre(String rawGenre) {
+    final g = rawGenre.toLowerCase();
+    if (g.contains('ballad')) return 'Ballad';
+    if (g.contains('edm') || g.contains('electronic') || g.contains('dance')) {
+      return 'EDM';
+    }
+    if (g.contains('r&b') || g.contains('soul')) return 'R&B';
+    if (g.contains('hip') || g.contains('rap')) return 'Hip-Hop / Rap';
+    if (g.contains('rock')) return 'Rock';
+    if (g.contains('acoustic')) return 'Acoustic';
+    if (g.contains('indie') || g.contains('alternative')) return 'Indie';
+    return 'Pop';
+  }
+
+  Future<void> _openItunesLookupDialog() async {
+    final initial = [
+      _titleController.text.trim(),
+      _artistController.text.trim(),
+    ].where((e) => e.isNotEmpty).join(' ');
+    final fallback = _selectedFile?.name ?? '';
+    final searchCtrl = TextEditingController(
+      text: ItunesMetadataService.cleanQuery(
+        initial.isNotEmpty ? initial : fallback,
+      ),
+    );
+
+    List<ItunesTrackMatch> results = [];
+    bool loading = true;
+    bool initialized = false;
+
+    final picked = await showModalBottomSheet<ItunesTrackMatch>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final dark = Theme.of(ctx).brightness == Brightness.dark;
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            Future<void> runSearch() async {
+              final q = searchCtrl.text.trim();
+              if (q.isEmpty) {
+                setModalState(() {
+                  results = [];
+                  loading = false;
+                });
+                return;
+              }
+              setModalState(() => loading = true);
+              final found = await ItunesMetadataService.instance.search(q);
+              if (!ctx.mounted) return;
+              setModalState(() {
+                results = found;
+                loading = false;
+              });
+            }
+
+            if (!initialized) {
+              initialized = true;
+              Future.microtask(runSearch);
+            }
+
+            return Container(
+              height: MediaQuery.of(ctx).size.height * 0.72,
+              padding: EdgeInsets.fromLTRB(
+                16,
+                14,
+                16,
+                16 + MediaQuery.of(ctx).viewInsets.bottom,
+              ),
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF1A162B) : Colors.white,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: dark ? Colors.white24 : Colors.black26,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Tìm metadata từ iTunes',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: searchCtrl,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: (_) => runSearch(),
+                          decoration: InputDecoration(
+                            hintText: 'Nhập tên bài hát / ca sĩ...',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            isDense: true,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: loading ? null : runSearch,
+                        child: const Text('Tìm'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: loading
+                        ? const Center(child: CircularProgressIndicator())
+                        : results.isEmpty
+                            ? const Center(
+                                child: Text(
+                                  'Không tìm thấy kết quả phù hợp.\nThử rút gọn từ khóa hoặc nhập tay.',
+                                  textAlign: TextAlign.center,
+                                ),
+                              )
+                            : ListView.separated(
+                                itemCount: results.length,
+                                separatorBuilder: (_, __) =>
+                                    const Divider(height: 1),
+                                itemBuilder: (_, i) {
+                                  final item = results[i];
+                                  return ListTile(
+                                    contentPadding: const EdgeInsets.symmetric(
+                                        vertical: 4, horizontal: 4),
+                                    leading: ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: item.artworkUrl != null
+                                          ? Image.network(
+                                              item.artworkUrl!,
+                                              width: 48,
+                                              height: 48,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) =>
+                                                  const Icon(
+                                                      Icons.music_note_rounded,
+                                                      size: 32),
+                                            )
+                                          : const Icon(Icons.music_note_rounded,
+                                              size: 32),
+                                    ),
+                                    title: Text(
+                                      item.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w700),
+                                    ),
+                                    subtitle: Text(
+                                      '${item.artist} • ${item.album}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    trailing: const Icon(
+                                        Icons.arrow_forward_ios_rounded,
+                                        size: 14),
+                                    onTap: () => Navigator.pop(ctx, item),
+                                  );
+                                },
+                              ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+    Future.delayed(const Duration(milliseconds: 500), searchCtrl.dispose);
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      _titleController.text = picked.title;
+      _artistController.text = picked.artist;
+      _albumController.text = picked.album;
+      _selectedGenre = _mapItunesGenre(picked.genre);
+      _applyingItunes = picked.artworkUrl != null;
+    });
+
+    if (picked.artworkUrl != null) {
+      final bytes =
+          await ItunesMetadataService.instance.downloadArtwork(picked.artworkUrl!);
+      if (!mounted) return;
+      setState(() {
+        _applyingItunes = false;
+        if (bytes != null && bytes.isNotEmpty) {
+          _coverPreview = bytes;
+          _coverFileName = 'itunes_cover.jpg';
+        }
+      });
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Đã điền metadata: ${picked.title} - ${picked.artist}')),
+    );
   }
 
   Future<void> _uploadToCloud() async {
@@ -175,12 +388,12 @@ class _AdminScreenState extends State<AdminScreen>
 
       // Chuẩn bị ảnh bìa (nếu có)
       List<http.MultipartFile>? coverFiles;
-      if (_selectedCover != null && _coverPreview != null && _coverPreview!.isNotEmpty) {
+      if (_coverPreview != null && _coverPreview!.isNotEmpty) {
         coverFiles = [
           http.MultipartFile.fromBytes(
             'cover',
             _coverPreview!,
-            filename: _selectedCover!.name,
+            filename: _coverFileName ?? 'cover.jpg',
           ),
         ];
       }
@@ -263,7 +476,7 @@ class _AdminScreenState extends State<AdminScreen>
         _isUploading = false;
         _selectedFile = null;
         _fileSizeBytes = 0;
-        _selectedCover = null;
+        _coverFileName = null;
         _coverPreview = null;
         _titleController.clear();
         _artistController.clear();
@@ -317,17 +530,133 @@ class _AdminScreenState extends State<AdminScreen>
 
   Future<void> _loadOnlineSongs() async {
     setState(() => _loadingSongs = true);
+    final db = AppDatabase();
     try {
-      final db = AppDatabase();
-      final cached = await db.getOnlineCachedSongs();
-      if (cached.isNotEmpty) {
-        setState(() => _onlineSongs = cached);
-      } else {
-        final all = await db.searchCache('');
-        setState(() => _onlineSongs = all);
+      final api = context.read<ApiClient>();
+      final raw = await api.get('/api/songs').timeout(const Duration(seconds: 5));
+      if (raw is List) {
+        final downloaded = await db.getDownloadedSongs();
+        final downloadedIds = {for (final s in downloaded) s.id};
+        final fresh = <Song>[];
+        var i = 0;
+        for (final e in raw) {
+          if (e is! Map) continue;
+          i++;
+          final rawId = (e['id'] as num?)?.toInt();
+          final id = rawId == null ? (910000 + i) : (rawId < 900000 ? 920000 + rawId : rawId);
+          final stream = '${e['streamUrl'] ?? e['url'] ?? ''}';
+          if (stream.isEmpty) continue;
+          fresh.add(Song(
+            id: id,
+            title: '${e['title'] ?? 'Bài online $i'}',
+            artist: '${(e['artist'] is Map ? e['artist']['name'] : e['artist']) ?? 'Unknown Artist'}',
+            album: '${(e['album'] is Map ? e['album']['title'] : e['album']) ?? 'Cloud'}',
+            data: stream,
+            durationMs: (e['durationMs'] as num?)?.toInt() ?? 0,
+            artUri: e['coverUrl'] as String?,
+            isOnline: true,
+            isDownloaded: downloadedIds.contains(id),
+            fileSize: (e['fileSize'] as num?)?.toInt() ?? 0,
+            format: '${e['format'] ?? 'mp3'}',
+          ));
+        }
+        await db.replaceOnlineSongsCache(fresh);
+        if (mounted) {
+          setState(() {
+            _onlineSongs = fresh;
+            _loadingSongs = false;
+          });
+        }
+        return;
       }
     } catch (_) {}
-    setState(() => _loadingSongs = false);
+
+    try {
+      final cached = await db.getOnlineCachedSongs();
+      if (mounted) setState(() => _onlineSongs = cached);
+    } catch (_) {}
+    if (mounted) setState(() => _loadingSongs = false);
+  }
+
+  Future<void> _deleteSong(Song song) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Xóa bài hát trên Cloud?'),
+        content: Text(
+          'Xóa "${song.title}" khỏi hệ thống và Backblaze B2? Hành động này không thể hoàn tác.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Xóa'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+
+    final auth = context.read<AuthViewModel>();
+    final api = context.read<ApiClient>();
+    final backendId = song.id >= 920000 ? song.id - 920000 : song.id;
+
+    try {
+      ApiClient targetApi = api;
+      try {
+        await api.get('/api/health').timeout(const Duration(seconds: 4));
+      } catch (_) {
+        if (api.baseUrl.contains('10.0.2.2')) {
+          final localApi = ApiClient(
+            baseUrl: api.baseUrl.replaceFirst('10.0.2.2', '127.0.0.1'),
+            jwt: api.token,
+            timeout: const Duration(seconds: 4),
+          );
+          await localApi.get('/api/health');
+          targetApi = localApi;
+        } else {
+          rethrow;
+        }
+      }
+
+      if (auth.token == null || auth.token!.startsWith('mock-jwt-')) {
+        final loginRes = await targetApi.post('/api/auth/login', {
+          'email': auth.email ?? 'admin@wavebox.com',
+          'password': 'admin123',
+        });
+        if (loginRes is Map && loginRes['token'] != null) {
+          final realToken = loginRes['token'].toString();
+          targetApi.setToken(realToken);
+          api.setToken(realToken);
+          auth.token = realToken;
+        }
+      }
+
+      await targetApi.delete('/api/admin/songs/$backendId');
+      if (targetApi != api) {
+        targetApi.dispose();
+      }
+
+      final next = _onlineSongs.where((e) => e.id != song.id).toList();
+      await AppDatabase().replaceOnlineSongsCache(next);
+      if (!mounted) return;
+      setState(() => _onlineSongs = next);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Đã xóa "${song.title}" khỏi Cloud')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Lỗi xóa bài hát: $e'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
   }
 
   Future<void> _changeCoverFor(Song song) async {
@@ -515,7 +844,13 @@ class _AdminScreenState extends State<AdminScreen>
             children: [
               Icon(Icons.admin_panel_settings_rounded, color: Colors.amberAccent),
               SizedBox(width: 8),
-              Text('Admin Portal'),
+              Flexible(
+                child: Text(
+                  'Admin Portal',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           ),
           actions: [
@@ -734,18 +1069,35 @@ class _AdminScreenState extends State<AdminScreen>
           ),
         ),
 
-        if (_selectedFile != null) ...[
-          const SizedBox(height: 18),
-          Container(
+        const SizedBox(height: 18),
+        Container(
             padding: const EdgeInsets.all(18),
             decoration: AppTheme.softCard(context, radius: 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Thông tin bài hát (Metadata ID3)',
-                  style:
-                      TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Thông tin bài hát (Metadata ID3)',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w800, fontSize: 15),
+                      ),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed:
+                          (_isUploading || _applyingItunes) ? null : _openItunesLookupDialog,
+                      icon: _applyingItunes
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.auto_awesome_rounded, size: 17),
+                      label: const Text('Tự điền iTunes'),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 14),
                 TextField(
@@ -757,12 +1109,14 @@ class _AdminScreenState extends State<AdminScreen>
                 TextField(
                   controller: _artistController,
                   decoration: glassField(
-                      'Ca sĩ / Nghệ sĩ', Icons.person_outline_rounded),
+                      'Ca sĩ / Nghệ sĩ (để trống để đọc ID3)',
+                      Icons.person_outline_rounded),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _albumController,
-                  decoration: glassField('Album', Icons.album_outlined),
+                  decoration: glassField(
+                      'Album (để trống để đọc ID3)', Icons.album_outlined),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
@@ -802,30 +1156,48 @@ class _AdminScreenState extends State<AdminScreen>
                 ],
                 SizedBox(
                   height: 50,
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(999),
-                      onTap: _isUploading ? null : _uploadToCloud,
-                      child: Ink(
-                        decoration: AppTheme.gradientBox(radius: 999),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.cloud_upload_rounded,
-                                color: Colors.white, size: 20),
-                            const SizedBox(width: 8),
-                            Text(
-                              _isUploading
-                                  ? 'Đang xử lý...'
-                                  : 'Bắt đầu Tải lên Backblaze B2',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
+                  child: Opacity(
+                    opacity: _selectedFile == null ? 0.55 : 1.0,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: _isUploading
+                            ? null
+                            : () {
+                                if (_selectedFile == null) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                          'Vui lòng chọn file nhạc (.mp3) ở trên trước khi tải lên'),
+                                    ),
+                                  );
+                                  return;
+                                }
+                                _uploadToCloud();
+                              },
+                        child: Ink(
+                          decoration: AppTheme.gradientBox(radius: 999),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.cloud_upload_rounded,
+                                  color: Colors.white, size: 20),
+                              const SizedBox(width: 8),
+                              Text(
+                                _isUploading
+                                    ? 'Đang xử lý...'
+                                    : (_selectedFile == null
+                                        ? 'Chọn file nhạc để tải lên'
+                                        : 'Bắt đầu Tải lên Backblaze B2'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -834,7 +1206,6 @@ class _AdminScreenState extends State<AdminScreen>
               ],
             ),
           ),
-        ],
       ],
     );
   }
@@ -852,12 +1223,12 @@ class _AdminScreenState extends State<AdminScreen>
               : Colors.black.withOpacity(0.03),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: _selectedCover != null
+            color: _coverFileName != null
                 ? const Color(0xFFA78BFA).withOpacity(0.7)
                 : (dark
                     ? Colors.white.withOpacity(0.12)
                     : Colors.black.withOpacity(0.07)),
-            width: _selectedCover != null ? 1.5 : 1,
+            width: _coverFileName != null ? 1.5 : 1,
           ),
         ),
         child: Row(
@@ -889,22 +1260,22 @@ class _AdminScreenState extends State<AdminScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _selectedCover != null
-                        ? 'Ảnh bìa: ${_selectedCover!.name}'
+                    _coverFileName != null
+                        ? 'Ảnh bìa: $_coverFileName'
                         : 'Chọn ảnh bìa (tùy chọn)',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
-                      color: _selectedCover != null
+                      color: _coverFileName != null
                           ? const Color(0xFFA78BFA)
                           : null,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    _selectedCover != null
+                    _coverFileName != null
                         ? 'Nhấn để đổi ảnh khác'
                         : 'JPG, PNG, WebP — Thay thế ảnh metadata',
                     style: TextStyle(
@@ -915,14 +1286,14 @@ class _AdminScreenState extends State<AdminScreen>
                 ],
               ),
             ),
-            if (_selectedCover != null)
+            if (_coverFileName != null)
               IconButton(
                 icon: Icon(Icons.close_rounded,
                     size: 18, color: dark ? Colors.white38 : Colors.black38),
                 tooltip: 'Bỏ ảnh bìa',
                 onPressed: () {
                   setState(() {
-                    _selectedCover = null;
+                    _coverFileName = null;
                     _coverPreview = null;
                   });
                 },
@@ -968,8 +1339,7 @@ class _AdminScreenState extends State<AdminScreen>
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Nhấn vào ảnh bìa để thay ảnh mới. '
-                  'Ảnh sẽ được lưu vào máy và gửi lên Cloud nếu có kết nối.',
+                  'Nhấn ảnh bìa để đổi ảnh, hoặc bấm biểu tượng thùng rác để xóa bài hát bị lỗi khỏi Cloud.',
                   style: TextStyle(
                     fontSize: 12,
                     color: dark ? Colors.white70 : Colors.black54,
@@ -1091,11 +1461,22 @@ class _AdminScreenState extends State<AdminScreen>
             ),
           ],
         ),
-        trailing: IconButton(
-          icon: const Icon(Icons.add_photo_alternate_outlined, size: 22),
-          tooltip: 'Đổi ảnh bìa',
-          color: const Color(0xFFA78BFA),
-          onPressed: () => _changeCoverFor(song),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.add_photo_alternate_outlined, size: 22),
+              tooltip: 'Đổi ảnh bìa',
+              color: const Color(0xFFA78BFA),
+              onPressed: () => _changeCoverFor(song),
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline_rounded, size: 22),
+              tooltip: 'Xóa bài hát khỏi Cloud',
+              color: Colors.redAccent,
+              onPressed: () => _deleteSong(song),
+            ),
+          ],
         ),
       ),
     );

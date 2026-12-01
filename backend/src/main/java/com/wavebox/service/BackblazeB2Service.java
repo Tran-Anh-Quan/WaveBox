@@ -162,10 +162,11 @@ public class BackblazeB2Service {
     }
 
     /**
-     * Liệt kê các file âm thanh đang có trên Backblaze B2 Bucket
+     * Liệt kê các file âm thanh đang có trên Backblaze B2 Bucket.
+     * Trả về {@code null} nếu không kết nối được B2 (để phân biệt với bucket rỗng).
      */
-    public List<S3Object> listAudioObjects() {
-        if (s3Client == null) return List.of();
+    public List<S3Object> listAudioObjectsOrNull() {
+        if (s3Client == null) return null;
         try {
             ListObjectsV2Response res = s3Client.listObjectsV2(ListObjectsV2Request.builder()
                     .bucket(bucketName)
@@ -179,13 +180,41 @@ public class BackblazeB2Service {
                     .toList();
         } catch (Exception e) {
             System.err.println("[Backblaze B2] Loi list objects: " + e.getMessage());
-            return List.of();
+            return null;
         }
+    }
+
+    public List<S3Object> listAudioObjects() {
+        List<S3Object> res = listAudioObjectsOrNull();
+        return res != null ? res : List.of();
     }
 
     public String buildObjectUrl(String s3Key) {
         String base = downloadUrl.replaceAll("/+$", "");
         return base + "/" + s3Key.replaceFirst("^/+", "");
+    }
+
+    /**
+     * Xóa object trên Backblaze B2 từ URL (bỏ qua nếu không tồn tại hoặc dùng mock).
+     */
+    public void deleteObjectByUrl(String url) {
+        if (s3Client == null || url == null || url.isBlank()) return;
+        try {
+            String path = java.net.URI.create(url.trim()).getPath();
+            if (path == null) return;
+            String cleanPath = path.replaceFirst("^/+", "");
+            String prefix = bucketName + "/";
+            String key = cleanPath.startsWith(prefix)
+                    ? cleanPath.substring(prefix.length())
+                    : cleanPath;
+            if (key.isBlank()) return;
+            s3Client.deleteObject(software.amazon.awssdk.services.s3.model.DeleteObjectRequest.builder()
+                    .bucket(bucketName)
+                    .key(key)
+                    .build());
+        } catch (Exception e) {
+            System.err.println("[Backblaze B2] Loi xoa object (" + url + "): " + e.getMessage());
+        }
     }
 
     public boolean isConnectedToB2() {
