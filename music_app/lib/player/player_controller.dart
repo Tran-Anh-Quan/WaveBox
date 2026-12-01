@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/app_database.dart';
 import '../models/song.dart';
 import '../services/audio_cache_service.dart';
+import '../widgets/ui_kit.dart' show resolveArtUrl, artBaseUrl;
 
 enum PlayRepeat { off, all, one }
 
@@ -81,6 +82,13 @@ class PlayerController extends ChangeNotifier {
     try {
       final session = await AudioSession.instance;
       await session.configure(const AudioSessionConfiguration.music());
+      // Ngắt âm thanh (cuộc gọi, app khác) → tạm dừng gọn, tránh tiếng bị cắt/rè.
+      session.interruptionEventStream.listen((event) {
+        if (event.begin && playing) _player.pause();
+      });
+      session.becomingNoisyEventStream.listen((_) {
+        if (playing) _player.pause();
+      });
     } catch (_) {}
   }
 
@@ -137,13 +145,29 @@ class PlayerController extends ChangeNotifier {
     notifyListeners();
   }
 
-  MediaItem _toMediaItem(Song s) => MediaItem(
-        id: s.data,
-        title: s.title,
-        artist: s.artist,
-        album: s.album,
-        duration: s.durationMs > 0 ? Duration(milliseconds: s.durationMs) : null,
-      );
+  MediaItem _toMediaItem(Song s) {
+    final art = s.artUri;
+    Uri? artUri;
+    if (art != null && art.isNotEmpty) {
+      if (art.startsWith('/')) {
+        // Ảnh online dạng đường dẫn tương đối: ghép với base URL backend.
+        artUri = Uri.parse(resolveArtUrl(art));
+      } else if (art.startsWith('http')) {
+        artUri = Uri.parse(art);
+      } else {
+        // Ảnh local (file): dùng URI file để notification/lockscreen hiển thị được.
+        artUri = Uri.file(art);
+      }
+    }
+    return MediaItem(
+      id: s.data,
+      title: s.title,
+      artist: s.artist,
+      album: s.album,
+      duration: s.durationMs > 0 ? Duration(milliseconds: s.durationMs) : null,
+      artUri: artUri,
+    );
+  }
 
   Future<void> setQueue(List<Song> songs, {int startAt = 0}) async {
     queue = List.of(songs);

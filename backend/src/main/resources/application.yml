@@ -1,3 +1,4 @@
+
 server:
   port: 8080
 
@@ -11,46 +12,69 @@ spring:
       max-file-size: 50MB
       max-request-size: 50MB
 
-  # Cấu hình CSDL: Mặc định lưu trữ file H2 bền vững tại ./data/waveboxdb
-  # (Tự động tạo bảng, không cần cài đặt thêm phần mềm để chạy)
+  # PostgreSQL Database
   datasource:
-    url: jdbc:h2:file:./data/waveboxdb;DB_CLOSE_ON_EXIT=TRUE
-    driver-class-name: org.h2.Driver
-    username: sa
-    password: 
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/wavebox_dev}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME:wavebox_app}
+    password: ${DB_PASSWORD}
 
+  # JPA / Hibernate
   jpa:
-    database-platform: org.hibernate.dialect.H2Dialect
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: false
     properties:
       hibernate:
         format_sql: false
 
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
+  # Không chạy schema.sql/data.sql; chỉ Flyway được quản lý schema.
+  sql:
+    init:
+      mode: never
 
-# Cấu hình Backblaze B2 Cloud Object Storage (S3-Compatible)
+  # Flyway chạy migration trước khi Hibernate validate mapping.
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    baseline-on-migrate: false
+    clean-disabled: true
+
+# Backblaze B2 Cloud Object Storage
 backblaze:
   b2:
-    # Endpoint S3 của Backblaze (xem trên console: S3 Endpoint)
-    endpoint: ${B2_ENDPOINT:https://s3.us-east-005.backblazeb2.com}
-    region: ${B2_REGION:us-east-005}
-    # keyID và applicationKey lấy từ Backblaze Application Keys
-    key-id: ${B2_KEY_ID:0053e5c33cfe98f0000000001}
-    application-key: ${B2_APPLICATION_KEY:K005ym/w3/dcqxugq1fXekNvkm6JE5c}
-    # Tên Bucket đã tạo trên Backblaze
-    bucket-name: ${B2_BUCKET_NAME:wavebox-music-storage}
-    # URL tải nhạc công khai hoặc qua CDN Cloudflare
-    download-url: ${B2_DOWNLOAD_URL:https://f005.backblazeb2.com/file/wavebox-music-storage}
-    # Thư mục lưu nhạc dự phòng cục bộ khi chưa nhập Key B2 thực tế
-    mock-storage-dir: ./data/cloud_mock
+    local-enabled: ${B2_LOCAL_ENABLED:false}
+    endpoint: ${B2_ENDPOINT:}
+    region: ${B2_REGION:}
+    key-id: ${B2_KEY_ID:}
+    application-key: ${B2_APPLICATION_KEY:}
+    bucket-name: ${B2_BUCKET_NAME:}
+    download-url: ${B2_DOWNLOAD_URL:}
+    mock-storage-dir: ${B2_MOCK_STORAGE_DIR:./data/cloud_mock}
 
-# Cấu hình JWT cho Spring Security
+# Phase 6 tắt cho đến khi schema/migration được nghiệm thu trên PostgreSQL test.
+wavebox:
+  storage:
+    # Tự import bài từ B2 khi khởi động (chỉ chạy khi B2 thật đã cấu hình).
+    import-on-startup: ${WAVEBOX_B2_IMPORT_ON_STARTUP:true}
+  sync:
+    receipts-enabled: ${WAVEBOX_SYNC_RECEIPTS_ENABLED:false}
+  personal-data:
+    enabled: ${WAVEBOX_PERSONAL_DATA_ENABLED:false}
+
+# JWT Security
 security:
   jwt:
-    secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
-    expiration-ms: 86400000 # 24 giờ
+    secret: ${JWT_SECRET}
+    expiration-ms: 86400000
+
+# Không bật log request body/header hoặc SQL parameter ở nền tảng Phase 2.
+logging:
+  level:
+    root: INFO
+    org.springframework.web: INFO
+    org.springframework.security: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.orm.jdbc.bind: "OFF"

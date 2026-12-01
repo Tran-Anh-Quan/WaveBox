@@ -1,0 +1,44 @@
+package com.wavebox.service;
+
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
+import java.util.Locale;
+import java.util.Set;
+
+public final class MediaValidation {
+    private MediaValidation() {}
+    public static String audio(MultipartFile file) throws IOException {
+        if (file.isEmpty() || file.getSize() > 50L * 1024 * 1024) throw new IllegalArgumentException("Audio không hợp lệ");
+        String name = file.getOriginalFilename();
+        String ext = name != null && name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT) : "";
+        byte[] b;
+        try (var input = file.getInputStream()) { b = input.readNBytes(16); }
+        String mime = file.getContentType();
+        boolean valid = switch (ext) {
+            case "mp3" -> "audio/mpeg".equals(mime) && (at(b, 0, "ID3") || (b.length >= 2 && (b[0] & 255) == 255 && (b[1] & 224) == 224));
+            case "wav" -> Set.of("audio/wav", "audio/x-wav").contains(mime == null ? "" : mime) && at(b, 0, "RIFF") && at(b, 8, "WAVE");
+            case "flac" -> Set.of("audio/flac", "audio/x-flac").contains(mime == null ? "" : mime) && at(b, 0, "fLaC");
+            case "ogg" -> "audio/ogg".equals(mime) && at(b, 0, "OggS");
+            case "m4a" -> Set.of("audio/mp4", "audio/x-m4a").contains(mime == null ? "" : mime) && at(b, 4, "ftyp");
+            default -> false;
+        };
+        if (!valid) throw new IllegalArgumentException("Định dạng/MIME/chữ ký audio không hợp lệ");
+        return ext;
+    }
+    public static String cover(byte[] bytes, String mime) {
+        boolean valid = switch (mime == null ? "" : mime) {
+            case "image/jpeg" -> bytes.length >= 3 && (bytes[0] & 255) == 255 && (bytes[1] & 255) == 216 && (bytes[2] & 255) == 255;
+            case "image/png" -> bytes.length >= 8 && (bytes[0] & 255) == 137 && at(bytes, 1, "PNG\r\n\u001a\n");
+            case "image/webp" -> at(bytes, 0, "RIFF") && at(bytes, 8, "WEBP");
+            default -> false;
+        };
+        if (!valid) throw new IllegalArgumentException("Ảnh không hợp lệ");
+        return mime.equals("image/png") ? "png" : mime.equals("image/webp") ? "webp" : "jpg";
+    }
+    private static boolean at(byte[] data, int start, String signature) {
+        byte[] expected = signature.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
+        if (data.length < start + expected.length) return false;
+        for (int i = 0; i < expected.length; i++) if (data[start + i] != expected[i]) return false;
+        return true;
+    }
+}

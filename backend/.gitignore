@@ -1,0 +1,5 @@
+# Cấu hình và dữ liệu cục bộ; chỉ commit mẫu không có secret.
+.env
+.env.*
+!.env.example
+.local-data/

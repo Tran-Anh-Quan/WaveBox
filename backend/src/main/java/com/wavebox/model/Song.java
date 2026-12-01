@@ -37,6 +37,10 @@ public class Song {
     @Column(length = 1000)
     private String coverUrl;
 
+    /** Khóa object trên Backblaze B2 (bucket private). Dùng để presign và import idempotent. */
+    @Column(name = "storage_key", length = 512, unique = true)
+    private String storageKey;
+
     @Builder.Default
     private Long durationMs = 0L;
 

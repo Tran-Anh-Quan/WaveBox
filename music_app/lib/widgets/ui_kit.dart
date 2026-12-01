@@ -124,6 +124,25 @@ class GradientPillButton extends StatelessWidget {
   }
 }
 
+/// Base URL backend dùng để ghép đường dẫn tương đối như `/covers/...`.
+/// Được gán khi app khởi động (xem main.dart) từ ApiClient.baseUrl.
+String artBaseUrl = 'http://10.0.2.2:8080';
+
+bool _isRemote(String uri) =>
+    uri.startsWith('http://') ||
+    uri.startsWith('https://') ||
+    uri.startsWith('/covers/') ||
+    uri.startsWith('/songs/');
+
+/// Chuẩn hóa artUri online thành URL tuyệt đối để Image.network tải được.
+String resolveArtUrl(String uri) {
+  if (uri.startsWith('http://') || uri.startsWith('https://')) return uri;
+  final base = artBaseUrl.endsWith('/')
+      ? artBaseUrl.substring(0, artBaseUrl.length - 1)
+      : artBaseUrl;
+  return '$base$uri';
+}
+
 /// Ảnh bìa bài hát: ưu tiên hiển thị artUri thật (online/local), fallback GradientArt.
 /// Ảnh luôn được crop đúng tỉ lệ 1:1 qua BoxFit.cover + ClipRRect.
 class SongArt extends StatelessWidget {
@@ -159,9 +178,9 @@ class SongArt extends StatelessWidget {
               iconSize: iconSize,
             ),
             if (hasArt)
-              artUri!.startsWith('http')
+              _isRemote(artUri!)
                   ? Image.network(
-                      artUri!,
+                      resolveArtUrl(artUri!),
                       width: size,
                       height: size,
                       fit: BoxFit.cover,

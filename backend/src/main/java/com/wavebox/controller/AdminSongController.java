@@ -55,6 +55,14 @@ public class AdminSongController {
         }
 
         try {
+            com.wavebox.service.MediaValidation.audio(file);
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Audio không hợp lệ"));
+        } catch (java.io.IOException ex) {
+            return ResponseEntity.status(503).body(Map.of("message", "Không thể đọc audio"));
+        }
+        String uploadedKey = null;
+        try {
             // Bước 2: Đọc ID3 Tags từ file âm thanh
             Id3MetadataResult id3 = id3MetadataService.extractMetadata(file);
 
@@ -70,15 +78,17 @@ public class AdminSongController {
 
             // Bước 3 & 4: Upload file MP3 và Ảnh bìa lên Backblaze B2
             String streamUrl = backblazeB2Service.uploadAudio(file, "songs");
+            uploadedKey = backblazeB2Service.keyFromStoredUrl(streamUrl);
 
             String coverUrl = null;
             if (customCover != null && !customCover.isEmpty()) {
                 String mime = customCover.getContentType();
-                coverUrl = backblazeB2Service.uploadCoverArt(
-                        customCover.getBytes(),
-                        mime != null ? mime : "image/jpeg",
-                        "covers"
-                );
+                byte[] coverBytes = customCover.getBytes();
+                String effectiveMime = (mime == null || mime.isBlank() || "application/octet-stream".equals(mime))
+                        ? guessCoverMime(customCover.getOriginalFilename())
+                        : mime;
+                com.wavebox.service.MediaValidation.cover(coverBytes, effectiveMime);
+                coverUrl = backblazeB2Service.uploadCoverArt(coverBytes, effectiveMime, "covers");
             } else if (id3.getCoverArtBytes() != null && id3.getCoverArtBytes().length > 0) {
                 coverUrl = backblazeB2Service.uploadCoverArt(
                         id3.getCoverArtBytes(),
@@ -94,7 +104,8 @@ public class AdminSongController {
                     .artist(finalArtist)
                     .album(finalAlbum)
                     .genre(finalGenre)
-                    .streamUrl(streamUrl)
+                    .streamUrl(backblazeB2Service.buildObjectUrl(uploadedKey))
+                    .storageKey(uploadedKey)
                     .coverUrl(coverUrl)
                     .durationMs(id3.getDurationMs())
                     .fileSize(file.getSize())
@@ -107,18 +118,29 @@ public class AdminSongController {
             Map<String, Object> response = new HashMap<>();
             response.put("message", "Tải lên Backblaze B2 và lưu vào CSDL thành công!");
             response.put("uploadedBy", adminEmail);
-            response.put("role", "ADMIN");
+            response.put("role", "ROLE_ADMIN");
             response.put("storage", backblazeB2Service.isConnectedToB2() ? "Backblaze B2 Cloud" : "Local Mock Storage");
             response.put("bucket", backblazeB2Service.getBucketName());
             response.put("song", saved);
 
             return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException ex) {
+            // Lỗi dữ liệu do client (ví dụ ảnh bìa sai định dạng): không phải lỗi hệ thống.
+            if (uploadedKey != null) backblazeB2Service.deleteObjectQuietly(uploadedKey);
+            return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
         } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.internalServerError().body(Map.of(
-                    "message", "Lỗi trong quá trình upload: " + e.getMessage()
-            ));
+            // Bù trừ: nếu đã đẩy file lên B2 nhưng không lưu được DB thì xóa file để tránh file mồ côi.
+            if (uploadedKey != null) backblazeB2Service.deleteObjectQuietly(uploadedKey);
+            org.slf4j.LoggerFactory.getLogger(AdminSongController.class).error("Upload bài hát thất bại", e);
+            return ResponseEntity.status(503).body(Map.of("message", "Không thể hoàn tất upload: " + e.getClass().getSimpleName()));
         }
+    }
+
+    private static String guessCoverMime(String name) {
+        String n = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
+        if (n.endsWith(".png")) return "image/png";
+        if (n.endsWith(".webp")) return "image/webp";
+        return "image/jpeg";
     }
 
     /**
@@ -133,6 +155,7 @@ public class AdminSongController {
         if (cover.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("message", "File ảnh bìa không được để trống"));
         }
+        // Giới hạn ảnh và transaction bù trừ storage/DB chưa chốt: không ghi object.
         return songRepository.findById(id).<ResponseEntity<?>>map(song -> {
             try {
                 String mime = cover.getContentType();
@@ -150,7 +173,7 @@ public class AdminSongController {
                 ));
             } catch (Exception e) {
                 return ResponseEntity.internalServerError().body(Map.of(
-                        "message", "Lỗi cập nhật ảnh bìa: " + e.getMessage()
+                        "message", "Không thể cập nhật ảnh bìa"
                 ));
             }
         }).orElseGet(() -> ResponseEntity.notFound().build());
@@ -163,8 +186,11 @@ public class AdminSongController {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<?> deleteSong(@PathVariable Long id) {
         return songRepository.findById(id).<ResponseEntity<?>>map(song -> {
-            backblazeB2Service.deleteObjectByUrl(song.getStreamUrl());
-            backblazeB2Service.deleteObjectByUrl(song.getCoverUrl());
+            if (song.getStorageKey() != null && !song.getStorageKey().isBlank()) {
+                backblazeB2Service.deleteObjectQuietly(song.getStorageKey());
+            }
+            backblazeB2Service.deleteObjectQuietly(backblazeB2Service.keyFromStoredUrl(song.getStreamUrl()));
+            backblazeB2Service.deleteObjectQuietly(backblazeB2Service.keyFromStoredUrl(song.getCoverUrl()));
             songRepository.delete(song);
             return ResponseEntity.ok(Map.of(
                     "message", "Đã xóa bài hát khỏi Cloud và Database!",

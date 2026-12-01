@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/config/admin_credentials.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../widgets/ui_kit.dart';
 import '../viewmodel/auth_viewmodel.dart';
@@ -15,6 +17,39 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _pass = TextEditingController();
   bool _obscure = true;
+  bool _remember = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRemembered();
+  }
+
+  /// Đọc email/mật khẩu đã ghi nhớ (nếu có) để điền sẵn.
+  Future<void> _loadRemembered() async {
+    final p = await SharedPreferences.getInstance();
+    if (!(p.getBool('remember_login') ?? false)) return;
+    if (!mounted) return;
+    setState(() {
+      _remember = true;
+      _email.text = p.getString('remember_email') ?? '';
+      _pass.text = p.getString('remember_password') ?? '';
+    });
+  }
+
+  /// Lưu hoặc xóa thông tin ghi nhớ theo lựa chọn checkbox.
+  Future<void> _saveRemembered() async {
+    final p = await SharedPreferences.getInstance();
+    if (_remember) {
+      await p.setBool('remember_login', true);
+      await p.setString('remember_email', _email.text.trim());
+      await p.setString('remember_password', _pass.text);
+    } else {
+      await p.remove('remember_login');
+      await p.remove('remember_email');
+      await p.remove('remember_password');
+    }
+  }
 
   @override
   void dispose() {
@@ -212,6 +247,24 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                 ),
+                                if (!vm.isRegisterMode) ...[
+                                  const SizedBox(height: 6),
+                                  CheckboxListTile(
+                                    value: _remember,
+                                    onChanged: (v) =>
+                                        setState(() => _remember = v ?? false),
+                                    controlAffinity: ListTileControlAffinity.leading,
+                                    contentPadding: EdgeInsets.zero,
+                                    dense: true,
+                                    title: Text(
+                                      'Ghi nhớ mật khẩu',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: dark ? Colors.white70 : Colors.black87,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                                 if (vm.error != null) ...[
                                   const SizedBox(height: 12),
                                   Container(
@@ -265,6 +318,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                                       _email.text.trim(),
                                                       _pass.text,
                                                     );
+                                              if (ok) await _saveRemembered();
                                               if (ok && context.mounted) {
                                                 Navigator.pop(context);
                                               }
@@ -377,8 +431,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   const SizedBox(height: 14),
                                   TextButton.icon(
                                     onPressed: () {
-                                      _email.text = 'admin@wavebox.com';
-                                      _pass.text = 'admin123';
+                                      _email.text = AdminCredentials.email;
+                                      _pass.text = AdminCredentials.password;
                                     },
                                     icon: const Icon(
                                       Icons.admin_panel_settings_rounded,

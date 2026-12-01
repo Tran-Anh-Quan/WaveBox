@@ -66,7 +66,7 @@ class AuthViewModel extends ChangeNotifier {
         error = invalid;
         return false;
       }
-      try {
+      {
         final session = await repo
             .loginEmail(emailInput.trim(), password)
             .timeout(const Duration(seconds: 5));
@@ -76,37 +76,7 @@ class AuthViewModel extends ChangeNotifier {
         photoUrl = session.photoUrl;
         uid = session.uid;
         role = session.role;
-      } catch (e) {
-        final s = e.toString();
-        final isNetError = e is TimeoutException ||
-            s.contains('TimeoutException') ||
-            s.contains('SocketException') ||
-            s.contains('Connection refused') ||
-            s.contains('Failed host') ||
-            s.contains('Connection timed out') ||
-            s.contains('ClientException') ||
-            s.contains('Failed to connect');
-        final mail = emailInput.trim().toLowerCase();
-        if (isNetError && mail == 'admin@wavebox.com' && password == 'admin123') {
-          token = 'mock-jwt-admin-offline';
-          email = 'admin@wavebox.com';
-          displayName = 'WaveBox Administrator (Offline)';
-          photoUrl = null;
-          uid = 'admin-uuid-0000-0000';
-          role = 'ADMIN';
-          repo.api.setToken(token);
-        } else if (isNetError && mail == 'user@wavebox.com' && password == 'user123') {
-          token = 'mock-jwt-user-offline';
-          email = 'user@wavebox.com';
-          displayName = 'Standard Listener (Offline)';
-          photoUrl = null;
-          uid = 'user-uuid-1111-1111';
-          role = 'USER';
-          repo.api.setToken(token);
-        } else {
-          rethrow;
-        }
-      }
+      } // Lỗi xác thực/mạng phải báo lỗi, không tạo session bằng token giả.
       await _persist();
       await db?.switchAccount(email);
       await _cacheUser();

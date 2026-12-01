@@ -2,6 +2,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:http_parser/http_parser.dart';
+import '../core/config/admin_credentials.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -350,6 +352,14 @@ class _AdminScreenState extends State<AdminScreen>
     );
   }
 
+  /// MIME ảnh bìa theo đuôi file (backend từ chối application/octet-stream).
+  MediaType _coverMediaType(String? name) {
+    final n = (name ?? '').toLowerCase();
+    if (n.endsWith('.png')) return MediaType('image', 'png');
+    if (n.endsWith('.webp')) return MediaType('image', 'webp');
+    return MediaType('image', 'jpeg');
+  }
+
   Future<void> _uploadToCloud() async {
     if (_selectedFile == null) return;
     final auth = context.read<AuthViewModel>();
@@ -394,6 +404,7 @@ class _AdminScreenState extends State<AdminScreen>
             'cover',
             _coverPreview!,
             filename: _coverFileName ?? 'cover.jpg',
+            contentType: _coverMediaType(_coverFileName),
           ),
         ];
       }
@@ -404,20 +415,7 @@ class _AdminScreenState extends State<AdminScreen>
         await api.get('/api/health').timeout(const Duration(seconds: 4));
         reachable = true;
       } catch (_) {
-        if (api.baseUrl.contains('10.0.2.2')) {
-          final localApi = ApiClient(
-            baseUrl: api.baseUrl.replaceFirst('10.0.2.2', '127.0.0.1'),
-            jwt: api.token,
-            timeout: const Duration(seconds: 4),
-          );
-          try {
-            await localApi.get('/api/health');
-            targetApi = localApi;
-            reachable = true;
-          } catch (_) {
-            localApi.dispose();
-          }
-        }
+        // Không fallback 127.0.0.1 (sai trên emulator Android); giữ baseUrl gốc.
       }
 
       if (!reachable) {
@@ -431,7 +429,7 @@ class _AdminScreenState extends State<AdminScreen>
         try {
           final loginRes = await targetApi.post('/api/auth/login', {
             'email': auth.email ?? 'admin@wavebox.com',
-            'password': 'admin123',
+            'password': AdminCredentials.password,
           });
           if (loginRes is Map && loginRes['token'] != null) {
             final realToken = loginRes['token'].toString();

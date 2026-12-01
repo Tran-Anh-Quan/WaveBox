@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/network/api_client.dart';
 import 'core/network/connectivity_service.dart';
 import 'core/theme/app_theme.dart';
+import 'widgets/ui_kit.dart' show artBaseUrl;
 import 'data/app_database.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/viewmodel/auth_viewmodel.dart';
@@ -69,6 +70,7 @@ class _MusicAppState extends State<MusicApp> {
     }
 
     _api = ApiClient(baseUrl: defaultBaseUrl());
+    artBaseUrl = _api.baseUrl;
     _connectivity = ConnectivityService();
     final db = AppDatabase();
     _auth = AuthViewModel(repo: AuthRepository(api: _api), db: db);

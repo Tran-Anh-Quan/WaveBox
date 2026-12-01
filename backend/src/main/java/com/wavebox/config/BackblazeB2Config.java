@@ -15,7 +15,10 @@ import java.net.URI;
 @Configuration
 public class BackblazeB2Config {
 
-    @Value("${backblaze.b2.endpoint:https://s3.us-west-004.backblazeb2.com}")
+    @Value("${backblaze.b2.local-enabled:false}")
+    private boolean localEnabled;
+
+    @Value("${backblaze.b2.endpoint:}")
     private String endpoint;
 
     @Value("${backblaze.b2.region:us-west-004}")
@@ -27,13 +30,24 @@ public class BackblazeB2Config {
     @Value("${backblaze.b2.application-key:}")
     private String applicationKey;
 
+    @Value("${backblaze.b2.bucket-name:}")
+    private String bucket;
+
+    private void requireB2Configuration() {
+        if (keyId == null || keyId.isBlank() || applicationKey == null || applicationKey.isBlank()
+                || endpoint == null || endpoint.isBlank() || region == null || region.isBlank()
+                || bucket == null || bucket.isBlank()) {
+            throw new IllegalStateException("B2 env bắt buộc khi local-enabled=false");
+        }
+        if (!"https".equalsIgnoreCase(URI.create(endpoint).getScheme())) {
+            throw new IllegalStateException("B2 endpoint phải dùng HTTPS");
+        }
+    }
+
     @Bean
     public S3Client s3Client() {
-        // Nếu chưa cấu hình Key ID và Application Key thực tế, tạo client rỗng để tránh crash khi khởi động
-        if (keyId == null || keyId.isBlank() || applicationKey == null || applicationKey.isBlank()) {
-            System.out.println("[Backblaze B2] Chua phat hien B2_KEY_ID va B2_APPLICATION_KEY. Se su dung che do Local Storage Mock cho den khi nhap Key.");
-            return null;
-        }
+        if (localEnabled) return null;
+        requireB2Configuration();
 
         AwsBasicCredentials credentials = AwsBasicCredentials.create(keyId, applicationKey);
 
@@ -49,9 +63,8 @@ public class BackblazeB2Config {
 
     @Bean
     public S3Presigner s3Presigner() {
-        if (keyId == null || keyId.isBlank() || applicationKey == null || applicationKey.isBlank()) {
-            return null;
-        }
+        if (localEnabled) return null;
+        requireB2Configuration();
 
         AwsBasicCredentials credentials = AwsBasicCredentials.create(keyId, applicationKey);
 

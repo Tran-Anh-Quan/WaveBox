@@ -24,6 +24,9 @@ import java.util.UUID;
 @Service
 public class BackblazeB2Service {
 
+    @Value("${backblaze.b2.local-enabled:false}")
+    private boolean localEnabled;
+
     private final S3Client s3Client;
     private final S3Presigner s3Presigner;
 
@@ -52,21 +55,18 @@ public class BackblazeB2Service {
      * @return URL truy cập hoặc phát trực tuyến từ Backblaze B2
      */
     public String uploadAudio(MultipartFile file, String folder) throws IOException {
-        String ext = "mp3";
-        String original = file.getOriginalFilename();
-        if (original != null && original.contains(".")) {
-            ext = original.substring(original.lastIndexOf('.') + 1).toLowerCase();
-        }
-
+        String ext = MediaValidation.audio(file);
+        if (!"songs".equals(folder)) throw new IllegalArgumentException("Storage folder không hợp lệ");
         String s3Key = folder + "/" + UUID.randomUUID() + "." + ext;
-        return uploadBytes(s3Key, file.getBytes(), "audio/mpeg");
+        return uploadBytes(s3Key, file.getBytes(), file.getContentType());
     }
 
     /**
      * Tải ảnh bìa Album lên Backblaze B2
      */
     public String uploadCoverArt(byte[] imageBytes, String mimeType, String folder) throws IOException {
-        String ext = (mimeType != null && mimeType.contains("png")) ? "png" : "jpg";
+        if (!"covers".equals(folder)) throw new IllegalArgumentException("Storage folder không hợp lệ");
+        String ext = MediaValidation.cover(imageBytes, mimeType);
         String s3Key = folder + "/" + UUID.randomUUID() + "." + ext;
         return uploadBytes(s3Key, imageBytes, mimeType != null ? mimeType : "image/jpeg");
     }
@@ -75,6 +75,7 @@ public class BackblazeB2Service {
      * Đẩy byte data lên Backblaze B2 qua AWS S3 SDK
      */
     public String uploadBytes(String s3Key, byte[] data, String contentType) throws IOException {
+        validateKey(s3Key);
         if (s3Client != null) {
             try {
                 PutObjectRequest putRequest = PutObjectRequest.builder()
@@ -89,19 +90,17 @@ public class BackblazeB2Service {
                 String base = downloadUrl.replaceAll("/+$", "");
                 return base + "/" + s3Key;
             } catch (Exception e) {
-                System.err.println("[Backblaze B2] Loi upload len B2: " + e.getMessage() + ". Chuyen sang che do Mock Storage.");
+                throw new IOException("Storage không khả dụng");
             }
         }
 
-        // Chế độ dự phòng khi chưa nhập Key B2: Lưu cục bộ và cung cấp link streaming
-        File dir = new File(mockStorageDir, new File(s3Key).getParent());
-        if (!dir.exists()) {
-            dir.mkdirs();
-        }
-        File targetFile = new File(mockStorageDir, s3Key);
-        try (FileOutputStream fos = new FileOutputStream(targetFile)) {
-            fos.write(data);
-        }
+        if (!localEnabled) throw new IOException("Local storage chưa được bật rõ ràng");
+        var root = java.nio.file.Path.of(mockStorageDir).toAbsolutePath().normalize();
+        java.nio.file.Files.createDirectories(root);
+        var target = root.resolve(s3Key).normalize();
+        java.nio.file.Files.createDirectories(target.getParent());
+        if (!target.getParent().toRealPath().startsWith(root.toRealPath())) throw new IOException("Storage key không hợp lệ");
+        java.nio.file.Files.write(target, data, java.nio.file.StandardOpenOption.CREATE_NEW);
 
         // Link stream cục bộ qua Backend
         return "http://localhost:8080/api/files/" + s3Key.replace('\\', '/');
@@ -111,17 +110,17 @@ public class BackblazeB2Service {
      * Tạo Presigned URL có chữ ký (hiệu lực 2 giờ) để phát nhạc/tải ảnh từ Bucket Private
      */
     public String generatePresignedUrl(String storedUrlOrKey) {
-        if (storedUrlOrKey == null || storedUrlOrKey.isBlank() || s3Presigner == null) {
-            return storedUrlOrKey;
-        }
+        if (storedUrlOrKey == null || storedUrlOrKey.isBlank()) return null;
+        if (s3Presigner == null) throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Presign chưa khả dụng");
         // Không ký nếu là link mock cục bộ
         if (storedUrlOrKey.contains("/api/files/")) {
-            return storedUrlOrKey;
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Không thể cấp URL media");
         }
 
         String s3Key = extractS3Key(storedUrlOrKey);
         if (s3Key == null || s3Key.isBlank()) {
-            return storedUrlOrKey;
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Không thể cấp URL media");
         }
 
         try {
@@ -137,8 +136,28 @@ public class BackblazeB2Service {
 
             return s3Presigner.presignGetObject(presignRequest).url().toString();
         } catch (Exception e) {
-            System.err.println("[Backblaze B2] Loi tao Presigned URL: " + e.getMessage());
-            return storedUrlOrKey;
+            // Không log exception chứa URL hoặc credentials.
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Không thể cấp URL media");
+        }
+    }
+
+    /** Presign trực tiếp theo object key đã lưu (bucket private), TTL 2 giờ. */
+    public String presignedUrlForKey(String s3Key) {
+        if (s3Presigner == null) throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Presign chưa khả dụng");
+        if (s3Key == null || s3Key.isBlank() || s3Key.contains("..")) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        }
+        try {
+            GetObjectRequest getRequest = GetObjectRequest.builder().bucket(bucketName).key(s3Key).build();
+            GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+                    .signatureDuration(Duration.ofHours(2))
+                    .getObjectRequest(getRequest)
+                    .build();
+            return s3Presigner.presignGetObject(presignRequest).url().toString();
+        } catch (Exception e) {
+            // Không log exception vì có thể chứa URL/credential.
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Không thể cấp URL media");
         }
     }
 
@@ -162,11 +181,10 @@ public class BackblazeB2Service {
     }
 
     /**
-     * Liệt kê các file âm thanh đang có trên Backblaze B2 Bucket.
-     * Trả về {@code null} nếu không kết nối được B2 (để phân biệt với bucket rỗng).
+     * Liệt kê các file âm thanh đang có trên Backblaze B2 Bucket
      */
-    public List<S3Object> listAudioObjectsOrNull() {
-        if (s3Client == null) return null;
+    public List<S3Object> listAudioObjects() {
+        if (s3Client == null) return List.of();
         try {
             ListObjectsV2Response res = s3Client.listObjectsV2(ListObjectsV2Request.builder()
                     .bucket(bucketName)
@@ -174,19 +192,44 @@ public class BackblazeB2Service {
             return res.contents().stream()
                     .filter(obj -> {
                         String k = obj.key().toLowerCase();
-                        return k.endsWith(".mp3") || k.endsWith(".m4a") || k.endsWith(".flac")
-                                || k.endsWith(".wav") || k.endsWith(".ogg");
+                        if (k.contains("..") || k.startsWith("covers/")) return false;
+                        return k.endsWith(".mp3") || k.endsWith(".m4a") || k.endsWith(".mp4")
+                                || k.endsWith(".flac") || k.endsWith(".wav") || k.endsWith(".ogg");
                     })
                     .toList();
         } catch (Exception e) {
-            System.err.println("[Backblaze B2] Loi list objects: " + e.getMessage());
-            return null;
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Storage không khả dụng");
         }
     }
 
-    public List<S3Object> listAudioObjects() {
-        List<S3Object> res = listAudioObjectsOrNull();
-        return res != null ? res : List.of();
+    /** Tải nội dung object (bucket private) để đọc ID3 khi import. Không log nội dung hay URL. */
+    public byte[] downloadBytes(String s3Key) {
+        if (s3Client == null) throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Storage không khả dụng");
+        if (s3Key == null || s3Key.isBlank() || s3Key.contains("..")) throw new IllegalArgumentException("Storage key không hợp lệ");
+        try {
+            return s3Client.getObjectAsBytes(GetObjectRequest.builder().bucket(bucketName).key(s3Key).build()).asByteArray();
+        } catch (Exception e) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Không đọc được object");
+        }
+    }
+
+    /** Xóa object trên B2 (dùng để bù trừ khi upload/lưu DB thất bại). Không log key hay lỗi chi tiết. */
+    public void deleteObjectQuietly(String s3Key) {
+        if (s3Client == null || s3Key == null || s3Key.isBlank() || s3Key.contains("..")) return;
+        try {
+            s3Client.deleteObject(software.amazon.awssdk.services.s3.model.DeleteObjectRequest.builder()
+                    .bucket(bucketName).key(s3Key).build());
+        } catch (Exception e) {
+            org.slf4j.LoggerFactory.getLogger(BackblazeB2Service.class)
+                    .warn("Không xóa được object B2 sau khi bù trừ ({})", e.getClass().getSimpleName());
+        }
+    }
+
+    /** Lấy key từ URL đã lưu (dạng https://.../file/<bucket>/<key>). */
+    public String keyFromStoredUrl(String stored) {
+        if (stored == null || stored.isBlank()) return null;
+        return extractS3Key(stored);
     }
 
     public String buildObjectUrl(String s3Key) {
@@ -194,31 +237,32 @@ public class BackblazeB2Service {
         return base + "/" + s3Key.replaceFirst("^/+", "");
     }
 
-    /**
-     * Xóa object trên Backblaze B2 từ URL (bỏ qua nếu không tồn tại hoặc dùng mock).
-     */
-    public void deleteObjectByUrl(String url) {
-        if (s3Client == null || url == null || url.isBlank()) return;
-        try {
-            String path = java.net.URI.create(url.trim()).getPath();
-            if (path == null) return;
-            String cleanPath = path.replaceFirst("^/+", "");
-            String prefix = bucketName + "/";
-            String key = cleanPath.startsWith(prefix)
-                    ? cleanPath.substring(prefix.length())
-                    : cleanPath;
-            if (key.isBlank()) return;
-            s3Client.deleteObject(software.amazon.awssdk.services.s3.model.DeleteObjectRequest.builder()
-                    .bucket(bucketName)
-                    .key(key)
-                    .build());
-        } catch (Exception e) {
-            System.err.println("[Backblaze B2] Loi xoa object (" + url + "): " + e.getMessage());
+    public boolean isConnectedToB2() {
+        return s3Client != null;
+    }
+
+    private static void validateKey(String key) {
+        if (key == null || !key.matches("(?:songs|covers)/[A-Za-z0-9_-]+\\.[a-z0-9]+")) {
+            throw new IllegalArgumentException("Storage key không hợp lệ");
         }
     }
 
-    public boolean isConnectedToB2() {
-        return s3Client != null;
+    public java.nio.file.Path localAudio(String stored) throws IOException {
+        if (!localEnabled || s3Client != null) throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Local media chưa khả dụng");
+        String prefix = "http://localhost:8080/api/files/";
+        if (stored == null || !stored.startsWith(prefix)) throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Storage mapping chưa hỗ trợ");
+        String key = stored.substring(prefix.length());
+        try { validateKey(key); } catch (IllegalArgumentException ex) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        }
+        if (!key.startsWith("songs/")) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        var root = java.nio.file.Path.of(mockStorageDir).toAbsolutePath().normalize();
+        var target = root.resolve(key).normalize();
+        if (!java.nio.file.Files.isRegularFile(target)) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        if (!target.toRealPath().startsWith(root.toRealPath())) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        return target.toRealPath();
     }
 
     public String getBucketName() {

@@ -25,16 +25,18 @@ public class Id3MetadataService {
 
         // Giá trị mặc định từ tên file
         String baseName = originalFilename.replaceAll("\\.[^.]+$", "");
-        if (baseName.contains("-")) {
-            String[] parts = baseName.split("-", 2);
-            builder.artist(parts[0].trim());
-            builder.title(parts[1].trim());
+        // Quy ước tên file: "Tên bài - Ca sĩ - phần thêm"; phần sau không dùng.
+        if (baseName.contains(" - ")) {
+            String[] parts = baseName.split(" - ");
+            builder.title(parts[0].trim());
+            builder.artist(parts.length > 1 && !parts[1].isBlank() ? parts[1].trim() : "Unknown Artist");
         } else {
             builder.title(baseName);
             builder.artist("Unknown Artist");
         }
         builder.album("Single");
-        builder.genre("Pop");
+        // Default genre chưa chốt C-15; không tự gán nghiệp vụ.
+        builder.genre(null);
         builder.durationMs(0);
 
         // Chỉ đọc ID3 tag nếu file là định dạng MP3
@@ -91,7 +93,7 @@ public class Id3MetadataService {
                 }
             }
         } catch (Exception e) {
-            System.err.println("[ID3 Parser] Khong the doc toan bo ID3 tag: " + e.getMessage());
+            org.slf4j.LoggerFactory.getLogger(Id3MetadataService.class).warn("Không đọc được ID3; dùng metadata dự phòng");
         } finally {
             if (tempFile != null && tempFile.exists()) {
                 tempFile.delete();

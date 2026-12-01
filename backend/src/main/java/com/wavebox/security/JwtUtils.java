@@ -13,11 +13,19 @@ import java.util.Date;
 @Component
 public class JwtUtils {
 
-    @Value("${security.jwt.secret:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}")
+    @Value("${security.jwt.secret}")
     private String jwtSecret;
 
     @Value("${security.jwt.expiration-ms:86400000}")
     private long jwtExpirationMs;
+
+    @jakarta.annotation.PostConstruct
+    void verifyConfiguration() {
+        getSigningKey();
+        if (jwtExpirationMs <= 0) {
+            throw new IllegalStateException("JWT expiration phải là số dương");
+        }
+    }
 
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
@@ -26,6 +34,7 @@ public class JwtUtils {
     public String generateToken(String email, String role, String uuid) {
         return Jwts.builder()
                 .subject(email)
+                .claim("typ", "access")
                 .claim("role", role)
                 .claim("uuid", uuid)
                 .issuedAt(new Date())
@@ -40,16 +49,49 @@ public class JwtUtils {
 
     public String getRoleFromToken(String token) {
         Object role = getClaims(token).get("role");
-        return role != null ? role.toString() : "ROLE_USER";
+        return role != null ? role.toString() : null;
     }
 
     public boolean validateToken(String token) {
         try {
-            getClaims(token);
+            parseAccessClaims(token);
             return true;
         } catch (Exception e) {
             return false;
         }
+    }
+
+    public String generateStreamToken(String uuid, long songId) {
+        long now = System.currentTimeMillis();
+        return Jwts.builder().subject(uuid).claim("typ", "stream").claim("songId", songId)
+                .issuedAt(new Date(now)).expiration(new Date(now + 300000L))
+                .signWith(getSigningKey()).compact();
+    }
+
+    public Claims parseStreamClaims(String token, long songId) {
+        Claims claims = getClaims(token);
+        Number id = claims.get("songId", Number.class);
+        if (!"stream".equals(claims.get("typ", String.class)) || id == null || id.longValue() != songId
+                || claims.getSubject() == null || claims.getSubject().isBlank()
+                || claims.getExpiration() == null || claims.getIssuedAt() == null
+                || claims.getExpiration().getTime() - claims.getIssuedAt().getTime() > 300000L) {
+            throw new io.jsonwebtoken.MalformedJwtException("Stream token không hợp lệ");
+        }
+        return claims;
+    }
+
+    public Claims parseAccessClaims(String token) {
+        Claims claims = getClaims(token);
+        String role = claims.get("role", String.class);
+        String uuid = claims.get("uuid", String.class);
+        if (!"access".equals(claims.get("typ", String.class))
+                || claims.getExpiration() == null || claims.getIssuedAt() == null
+                || claims.getSubject() == null || claims.getSubject().isBlank()
+                || uuid == null || uuid.isBlank()
+                || !("ROLE_USER".equals(role) || "ROLE_ADMIN".equals(role))) {
+            throw new io.jsonwebtoken.MalformedJwtException("Access token không hợp lệ");
+        }
+        return claims;
     }
 
     private Claims getClaims(String token) {

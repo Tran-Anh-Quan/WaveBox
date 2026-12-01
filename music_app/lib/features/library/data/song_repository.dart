@@ -21,20 +21,8 @@ class SongRepository {
     try {
       data = await api.get('/api/songs').timeout(const Duration(seconds: 12));
     } catch (e) {
-      if (api.baseUrl.contains('10.0.2.2')) {
-        final localApi = ApiClient(
-          baseUrl: api.baseUrl.replaceFirst('10.0.2.2', '127.0.0.1'),
-          jwt: api.token,
-          timeout: const Duration(seconds: 3),
-        );
-        try {
-          data = await localApi.get('/api/songs');
-        } finally {
-          localApi.dispose();
-        }
-      } else {
-        rethrow;
-      }
+      // Không fallback sang 127.0.0.1: trên emulator Android đó là chính máy ảo, không phải backend.
+      rethrow;
     }
     if (data is List) return data;
     if (data is Map && data['content'] is List) return data['content'] as List;
