@@ -412,7 +412,7 @@ class _AdminScreenState extends State<AdminScreen>
       ApiClient targetApi = api;
       bool reachable = false;
       try {
-        await api.get('/api/health').timeout(const Duration(seconds: 4));
+        await api.get('/api/health').timeout(const Duration(seconds: 15));
         reachable = true;
       } catch (_) {
         // Không fallback 127.0.0.1 (sai trên emulator Android); giữ baseUrl gốc.
@@ -606,7 +606,7 @@ class _AdminScreenState extends State<AdminScreen>
     try {
       ApiClient targetApi = api;
       try {
-        await api.get('/api/health').timeout(const Duration(seconds: 4));
+        await api.get('/api/health').timeout(const Duration(seconds: 15));
       } catch (_) {
         if (api.baseUrl.contains('10.0.2.2')) {
           final localApi = ApiClient(
