@@ -12,12 +12,13 @@ public final class MediaValidation {
         String name = file.getOriginalFilename();
         String ext = name != null && name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT) : "";
         byte[] b;
-        try (var input = file.getInputStream()) { b = input.readNBytes(16); }
+        try (var input = file.getInputStream()) { b = input.readNBytes(4096); }
         String mime = file.getContentType();
         boolean isOctetOrNull = mime == null || mime.isBlank() || "application/octet-stream".equals(mime);
+        boolean isEbml = b.length >= 4 && (b[0] & 255) == 0x1A && (b[1] & 255) == 0x45 && (b[2] & 255) == 0xDF && (b[3] & 255) == 0xA3;
         boolean valid = switch (ext) {
             case "mp3" -> (isOctetOrNull || "audio/mpeg".equals(mime) || "audio/mp3".equals(mime))
-                    && (at(b, 0, "ID3") || hasMp3Sync(b) || at(b, 4, "ftyp") || at(b, 0, "OggS") || at(b, 0, "RIFF"));
+                    && (at(b, 0, "ID3") || hasMp3Sync(b) || at(b, 4, "ftyp") || at(b, 0, "OggS") || at(b, 0, "RIFF") || at(b, 0, "fLaC") || isEbml);
             case "wav" -> (isOctetOrNull || Set.of("audio/wav", "audio/x-wav").contains(mime))
                     && at(b, 0, "RIFF") && at(b, 8, "WAVE");
             case "flac" -> (isOctetOrNull || Set.of("audio/flac", "audio/x-flac").contains(mime))

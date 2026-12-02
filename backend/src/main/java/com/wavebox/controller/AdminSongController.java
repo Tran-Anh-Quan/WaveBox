@@ -57,7 +57,7 @@ public class AdminSongController {
         try {
             com.wavebox.service.MediaValidation.audio(file);
         } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Audio không hợp lệ"));
+            return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
         } catch (java.io.IOException ex) {
             return ResponseEntity.status(503).body(Map.of("message", "Không thể đọc audio"));
         }
