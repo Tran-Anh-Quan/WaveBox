@@ -1,6 +1,8 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/network/api_client.dart';
 import '../core/network/connectivity_service.dart';
 import '../core/theme/app_theme.dart';
@@ -47,6 +49,11 @@ class _HomeScreenState extends State<HomeScreen> {
   String _status = '';
   ConnectivityService? _conn;
   bool _lastOnline = true;
+  int _suggestSeed = 0;
+  final PageController _topHitsCtrl = PageController(viewportFraction: 0.88);
+  final PageController _suggestCtrl = PageController(viewportFraction: 0.88);
+  final PageController _recentCtrl = PageController(viewportFraction: 0.88);
+  final PageController _newReleasesCtrl = PageController(viewportFraction: 0.88);
 
   // ---------------------------------------------------------------------------
   // Cache các Future cho FutureBuilder.
@@ -73,8 +80,19 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _refreshLists();
+    DownloadService.changes.addListener(_onDownloadsChanged);
     _refresh();
     WidgetsBinding.instance.addPostFrameCallback((_) => _fetchOnline());
+  }
+
+  Future<void> _onDownloadsChanged() async {
+    final downloaded = await _db.getDownloadedSongs();
+    if (!mounted) return;
+    setState(() {
+      _downloadedSongs = downloaded;
+      _refreshLists();
+      _invalidateLists();
+    });
   }
 
   @override
@@ -91,7 +109,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    DownloadService.changes.removeListener(_onDownloadsChanged);
     _conn?.removeListener(_onConnectivityChanged);
+    _topHitsCtrl.dispose();
+    _suggestCtrl.dispose();
+    _recentCtrl.dispose();
+    _newReleasesCtrl.dispose();
     super.dispose();
   }
 
@@ -135,10 +158,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final downloadedIds = {for (final s in downloaded) s.id};
 
     final valid = <Song>[];
+    var serverResponded = false;
     try {
       final api = context.read<ApiClient>();
       final repo = SongRepository(local: _lib, db: _db, api: api);
       final raw = await repo.fetchOnlineSongs();
+      serverResponded = true;
       if (raw.isNotEmpty) {
         var i = 0;
         for (final e in raw) {
@@ -164,21 +189,26 @@ class _HomeScreenState extends State<HomeScreen> {
           ));
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[HomeScreen] _fetchOnline lỗi: $e');
+    }
 
-
-    if (valid.isEmpty) {
+    if (serverResponded) {
+      await _db.replaceOnlineSongsCache(valid);
+    } else if (valid.isEmpty) {
       final cachedOnline = await _db.getOnlineCachedSongs();
       if (cachedOnline.isNotEmpty) {
         valid.addAll(cachedOnline.map(
           (s) => s.copyWith(isDownloaded: downloadedIds.contains(s.id)),
         ));
+      } else {
+        valid.addAll(LibraryService.sampleTracks.map(
+          (s) => s.copyWith(isDownloaded: downloadedIds.contains(s.id)),
+        ));
       }
-      // Không biến catalog rỗng/lỗi thành dữ liệu cloud mẫu.
-    }
-
-    if (valid.isNotEmpty) {
-      await _db.upsertSongsCache(valid);
+      if (valid.isNotEmpty) {
+        await _db.upsertSongsCache(valid);
+      }
     }
     if (mounted) {
       setState(() {
@@ -189,13 +219,20 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _refresh() async {
-    setState(() {
-      _loading = true;
-      _status = 'Đang quét thư viện...';
-    });
+  Future<void> _refresh({bool showLoader = true}) async {
+    if (showLoader) {
+      setState(() {
+        _loading = true;
+        _status = 'Đang quét thư viện...';
+      });
+    }
     await _db.seedGenresIfEmpty();
-    final songs = await _lib.loadDeviceSongs();
+    final prefs = await SharedPreferences.getInstance();
+    final hiddenPaths =
+        (prefs.getStringList('hidden_local_paths') ?? const <String>[]).toSet();
+    final rawSongs = await _lib.loadDeviceSongs();
+    final songs =
+        rawSongs.where((s) => !hiddenPaths.contains(s.data)).toList();
     final favs = await _db.getFavoriteIds();
     final genres = await _db.getGenres();
     final downloaded = await _db.getDownloadedSongs();
@@ -207,12 +244,12 @@ class _HomeScreenState extends State<HomeScreen> {
       _favIds = favs;
       _genres = genres;
       _loading = false;
+      _refreshLists();
       _invalidateLists();
       _status = songs.isEmpty
           ? 'Chưa thấy nhạc trên máy — thử "Chọn file" hoặc nghe nhạc trên Cloud.'
           : 'Tìm thấy ${songs.length} bài trên thiết bị';
     });
-    _refreshLists();
     await _fetchOnline();
   }
 
@@ -262,13 +299,8 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!_isOnline) {
       return _cAll = _offlineSongs;
     }
-    final ids = <int>{};
-    final out = <Song>[];
-    // Khi online ưu tiên nhạc Cloud lên trước
-    for (final s in [..._onlineSongs, ..._picked, ..._deviceSongs]) {
-      if (ids.add(s.id)) out.add(s);
-    }
-    return _cAll = out;
+    // Khi online chỉ hiển thị nhạc Cloud (không trộn bài hát trong máy).
+    return _cAll = List.of(_onlineSongs);
   }
 
   List<Song> get _filteredOnline => _genreFilter == null
@@ -314,15 +346,22 @@ class _HomeScreenState extends State<HomeScreen> {
     return _cByAlbum = m;
   }
 
-  Future<void> _pickFiles() async {
+  Future<void> _pickFiles({bool autoPlay = false}) async {
     final songs = await _lib.pickAudioFiles();
     if (songs.isNotEmpty) {
       await _db.upsertSongsCache(songs);
+      if (!mounted) return;
       setState(() {
         _picked = [...songs, ..._picked];
         _invalidateLists();
       });
-      if (mounted) {
+      if (autoPlay) {
+        final queue = _filteredLocal.any((s) => s.id == songs.first.id)
+            ? _filteredLocal
+            : songs;
+        final startIdx = queue.indexWhere((s) => s.id == songs.first.id);
+        _playList(queue, startIdx < 0 ? 0 : startIdx);
+      } else {
         ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Đã thêm ${songs.length} bài vào thư viện')));
       }
@@ -357,6 +396,143 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) await _refresh();
   }
 
+  Future<void> _openServerSettings() async {
+    final api = context.read<ApiClient>();
+    final ctrl = TextEditingController(text: api.baseUrl);
+    String? testMsg;
+    bool? testOk;
+    bool testing = false;
+
+    String normalizeUrl(String raw) {
+      var u = raw.trim();
+      if (u.isEmpty) return api.baseUrl;
+      if (!u.startsWith('http://') && !u.startsWith('https://')) {
+        u = 'http://$u';
+      }
+      final uri = Uri.tryParse(u);
+      if (uri != null && !uri.hasPort && !u.contains(':', 7)) {
+        u = '$u:8080';
+      }
+      return u.endsWith('/') ? u.substring(0, u.length - 1) : u;
+    }
+
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Địa chỉ Server Backend'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Máy thật dùng IP LAN của máy tính (cùng Wi-Fi) hoặc 127.0.0.1 nếu cắm cáp USB + adb reverse.',
+                  style: TextStyle(fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: ctrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Server URL',
+                    hintText: 'http://192.168.0.100:8080',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    ActionChip(
+                      label: const Text('LAN 192.168.0.100'),
+                      onPressed: () => ctrl.text = 'http://192.168.0.100:8080',
+                    ),
+                    ActionChip(
+                      label: const Text('USB 127.0.0.1'),
+                      onPressed: () => ctrl.text = 'http://127.0.0.1:8080',
+                    ),
+                    ActionChip(
+                      label: const Text('Emulator 10.0.2.2'),
+                      onPressed: () => ctrl.text = 'http://10.0.2.2:8080',
+                    ),
+                  ],
+                ),
+                if (testMsg != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    testMsg!,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: testOk == true ? Colors.greenAccent : Colors.redAccent,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: testing
+                  ? null
+                  : () async {
+                      final candidate = normalizeUrl(ctrl.text);
+                      ctrl.text = candidate;
+                      setDialogState(() {
+                        testing = true;
+                        testMsg = 'Đang kiểm tra $candidate...';
+                        testOk = null;
+                      });
+                      final probe = ApiClient(
+                        baseUrl: candidate,
+                        timeout: const Duration(seconds: 3),
+                      );
+                      try {
+                        await probe.get('/api/health');
+                        setDialogState(() {
+                          testing = false;
+                          testOk = true;
+                          testMsg = 'Kết nối thành công tới $candidate';
+                        });
+                      } catch (e) {
+                        setDialogState(() {
+                          testing = false;
+                          testOk = false;
+                          testMsg = 'Không kết nối được: $e';
+                        });
+                      } finally {
+                        probe.dispose();
+                      }
+                    },
+              child: const Text('Thử kết nối'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Hủy'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, normalizeUrl(ctrl.text)),
+              child: const Text('Lưu'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (saved == null || saved.isEmpty) return;
+    api.setBaseUrl(saved);
+    artBaseUrl = api.baseUrl;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('server_url', api.baseUrl);
+    if (mounted) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Đã đổi Server sang ${api.baseUrl}')),
+      );
+      await _refresh();
+    }
+  }
+
   void _openDetail(Song s) async {
     final result = await Navigator.push(
       context,
@@ -372,43 +548,60 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _deleteLocalFile(Song s) async {
+    final isAppDownload = s.isOnline || s.isDownloaded;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Xóa khỏi thiết bị?'),
-        content: Text('Xóa "${s.title}" để giải phóng bộ nhớ?'),
+        title: Text(isAppDownload ? 'Xóa bản tải offline?' : 'Gỡ khỏi thư viện app?'),
+        content: Text(
+          isAppDownload
+              ? 'Xóa bản tải offline của "${s.title}" để giải phóng bộ nhớ?'
+              : 'Gỡ "${s.title}" khỏi danh sách trong app? File gốc trên máy vẫn được giữ nguyên.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Xóa')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(isAppDownload ? 'Xóa' : 'Gỡ'),
+          ),
         ],
       ),
     );
     if (ok != true) return;
-    try {
-      await DownloadService(db: _db).deleteDownload(s);
-      if (!s.isOnline) {
-        try {
-          final f = File(s.data);
-          if (await f.exists()) {
-            final parent = f.parent.path;
-            if (parent.contains('files') || parent.contains('app_') || parent.contains('Picked')) {
-              await f.delete();
-            }
-          }
-        } catch (_) {}
-      }
-    } catch (_) {}
+
+    if (isAppDownload) {
+      try {
+        await DownloadService(db: _db).deleteDownload(s);
+      } catch (_) {}
+      await _db.upsertSongsCache([s.copyWith(isDownloaded: false)]);
+    }
+
+    if (!s.isOnline) {
+      final prefs = await SharedPreferences.getInstance();
+      final hidden =
+          (prefs.getStringList('hidden_local_paths') ?? <String>[]).toSet();
+      hidden.add(s.data);
+      await prefs.setStringList('hidden_local_paths', hidden.toList());
+      await _db.removeSongCache(s.id);
+    }
+
+    if (!mounted) return;
     setState(() {
       _picked.removeWhere((e) => e.id == s.id);
       _deviceSongs.removeWhere((e) => e.id == s.id);
+      _downloadedSongs.removeWhere((e) => e.id == s.id);
       _invalidateLists();
     });
-    await _db.upsertSongsCache([s.copyWith(isDownloaded: false)]);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã xóa bản tải để giải phóng bộ nhớ')));
-    }
-    _refresh();
+    _refreshLists();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isAppDownload
+              ? 'Đã xóa bản tải "${s.title}" khỏi app'
+              : 'Đã gỡ "${s.title}" khỏi thư viện app (file trên máy vẫn giữ nguyên)',
+        ),
+      ),
+    );
   }
 
   void _playList(List<Song> list, int i) {
@@ -535,15 +728,38 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  List<Song> _buildTopHits(bool online) {
+    final base = online
+        ? (_filteredOnline.isNotEmpty ? _filteredOnline : _filtered)
+        : _filtered;
+    final sorted = List<Song>.from(base)
+      ..sort((a, b) => b.playCount.compareTo(a.playCount));
+    return sorted.take(12).toList();
+  }
+
+  List<Song> _buildSuggested(List<Song> pool) {
+    if (pool.isEmpty) return const [];
+    final copy = List<Song>.from(pool);
+    if (_suggestSeed > 0) {
+      copy.shuffle(math.Random(_suggestSeed));
+    } else if (copy.length > 3) {
+      // Đảo nhẹ thứ tự so với Top hits để hai mục không trùng nhau hoàn toàn.
+      final mid = copy.length ~/ 2;
+      return [...copy.sublist(mid), ...copy.sublist(0, mid)].take(12).toList();
+    }
+    return copy.take(12).toList();
+  }
+
   Widget _homeTab() {
     final online = context.watch<ConnectivityService>().isOnline;
-    final showcase = online
-        ? (_filteredOnline.isNotEmpty ? _filteredOnline : _filtered).take(8).toList()
-        : _filtered.take(8).toList();
+    final topHits = _buildTopHits(online);
+    final suggested = _buildSuggested(_filtered);
     final gridItems = _filtered;
 
-    return CustomScrollView(
-      slivers: [
+    return _pullRefresh(
+      CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
         SliverToBoxAdapter(child: _header()),
         if (!online)
           SliverToBoxAdapter(
@@ -571,46 +787,80 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         SliverToBoxAdapter(child: _searchBar()),
         SliverToBoxAdapter(child: _genreChips()),
+
+        // ── 1. 🔥 Top hits hôm nay (3 hàng trượt ngang kiểu Zing/YT Music) ──
         SliverToBoxAdapter(
-          child: SectionHeader(
-            title: online ? 'Nhạc trên Cloud' : 'Nhạc ngoại tuyến',
-            subtitle: online
-                ? 'Phát trực tuyến từ Backblaze B2 & Cloud'
-                : 'Bài hát có sẵn trên thiết bị & đã tải',
-            onSeeAll: () => setState(() => _nav = 1),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    '🔥 Top hits hôm nay',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _nav = 1),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Xem tất cả'),
+                      Icon(Icons.chevron_right_rounded, size: 18),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        SliverToBoxAdapter(child: _trendingList(showcase)),
+        SliverToBoxAdapter(child: _threeRowShelf(topHits, _topHitsCtrl)),
+
+        // ── 2. Gợi ý bài hát (kèm nút Phát tất cả & Làm mới) ──
+        SliverToBoxAdapter(child: _suggestHeader(suggested)),
+        SliverToBoxAdapter(child: _threeRowShelf(suggested, _suggestCtrl)),
+
+        // ── 3. Nghệ sĩ nổi bật ──
+        if (_byArtist.isNotEmpty) ...[
+          SliverToBoxAdapter(
+            child: SectionHeader(
+              title: 'Nghệ sĩ nổi bật',
+              subtitle: 'Khám phá theo giọng hát yêu thích',
+              onSeeAll: () => setState(() => _nav = 1),
+            ),
+          ),
+          SliverToBoxAdapter(child: _artistShowcase()),
+        ],
+
+        // ── 4. Nghe gần đây (nếu có lịch sử) ──
+        SliverToBoxAdapter(child: _recentHistorySection()),
+
+        // ── 5. Mới phát hành & Khám phá ──
         SliverToBoxAdapter(
           child: SectionHeader(
             title: online ? 'Mới phát hành & Khám phá' : 'Có thể nghe ngay khi Offline',
             subtitle: online ? 'Nhạc Cloud và thư viện của bạn' : 'Nhạc máy & bản đã tải về',
+            onSeeAll: () => setState(() => _nav = 1),
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              mainAxisExtent: 196,
-            ),
-            delegate: SliverChildBuilderDelegate(
-              (context, i) {
-                final s = gridItems[i];
-                return _songCard(s, i, sourceList: gridItems);
-              },
-              childCount: gridItems.length > 6 ? 6 : gridItems.length,
+          padding: const EdgeInsets.only(bottom: 24),
+          sliver: SliverToBoxAdapter(
+            child: _threeRowShelf(
+              gridItems.take(12).toList(),
+              _newReleasesCtrl,
             ),
           ),
         ),
       ],
+    ),
     );
   }
 
   Widget _header() {
     final online = context.watch<ConnectivityService>().isOnline;
+    final isAdmin = context.watch<AuthViewModel>().isAdmin;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final hour = DateTime.now().hour;
     final greet = hour < 11
         ? 'Chào buổi sáng'
@@ -619,87 +869,143 @@ class _HomeScreenState extends State<HomeScreen> {
             : hour < 18
                 ? 'Chào buổi chiều'
                 : 'Chào buổi tối';
+
+    Widget actionBtn({
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback? onTap,
+      Color? color,
+    }) {
+      return IconButton(
+        icon: Icon(icon, size: 20, color: color),
+        tooltip: tooltip,
+        onPressed: onTap,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+        visualDensity: VisualDensity.compact,
+      );
+    }
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(15),
-            child: Image.asset(
-              'assets/images/wavebox_logo.png',
-              width: 48,
-              height: 48,
-              fit: BoxFit.cover,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('WAVEBOX',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 2,
-                        fontSize: 12,
-                        color: Color(0xFFA78BFA))),
-                Text('$greet, nghe gì nào?',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
-                const SizedBox(height: 2),
-                Row(
+          Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset(
+                  'assets/images/wavebox_logo.png',
+                  width: 38,
+                  height: 38,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Text(
+                'WAVEBOX',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 2.2,
+                  fontSize: 12.5,
+                  color: Color(0xFFA78BFA),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: dark
+                      ? Colors.white.withOpacity(0.10)
+                      : Colors.black.withOpacity(0.05),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: dark
+                        ? Colors.white.withOpacity(0.16)
+                        : Colors.black.withOpacity(0.08),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      online ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
-                      size: 13,
-                      color: online ? Colors.greenAccent : Colors.orangeAccent,
-                    ),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        online
-                            ? 'Online • Cloud (${_onlineSongs.length} bài)'
-                            : 'Offline • Nhạc máy (${_offlineSongs.length} bài)',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: online ? Colors.greenAccent : Colors.orangeAccent,
-                        ),
+                    if (isAdmin)
+                      actionBtn(
+                        icon: Icons.admin_panel_settings_rounded,
+                        color: Colors.amberAccent,
+                        tooltip: 'Admin Portal (Tải nhạc lên Cloud)',
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const AdminScreen()),
+                          ).then((_) => _refresh());
+                        },
                       ),
+                    actionBtn(
+                      icon: Icons.account_circle_outlined,
+                      tooltip: 'Tài khoản',
+                      onTap: _openLogin,
+                    ),
+                    actionBtn(
+                      icon: widget.dark
+                          ? Icons.light_mode_outlined
+                          : Icons.dark_mode_outlined,
+                      tooltip: 'Đổi giao diện sáng/tối',
+                      onTap: widget.onToggleTheme,
+                    ),
+                    actionBtn(
+                      icon: Icons.refresh_rounded,
+                      tooltip: 'Quét lại thư viện',
+                      onTap: _refresh,
                     ),
                   ],
                 ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '$greet, nghe gì nào?',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 22,
+              letterSpacing: -0.2,
             ),
           ),
-          if (context.watch<AuthViewModel>().isAdmin)
-            IconButton(
-              icon: const Icon(Icons.admin_panel_settings_rounded, color: Colors.amberAccent),
-              tooltip: 'Admin Portal (Tải nhạc lên Cloud)',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AdminScreen()),
-                ).then((_) => _refresh());
-              },
-            ),
-          IconButton(
-            icon: const Icon(Icons.account_circle_outlined),
-            tooltip: 'Tài khoản',
-            onPressed: _openLogin,
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Icon(
+                online ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
+                size: 14,
+                color: online ? Colors.greenAccent : Colors.orangeAccent,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  online
+                      ? 'Online • Cloud (${_onlineSongs.length} bài)'
+                      : 'Offline • Nhạc máy (${_offlineSongs.length} bài)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: online ? Colors.greenAccent : Colors.orangeAccent,
+                  ),
+                ),
+              ),
+            ],
           ),
-          IconButton(
-            icon: Icon(widget.dark
-                ? Icons.light_mode_outlined
-                : Icons.dark_mode_outlined),
-            tooltip: 'Đổi giao diện sáng/tối',
-            onPressed: widget.onToggleTheme,
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: _refresh,
-            tooltip: 'Quét lại thư viện',
+          const SizedBox(height: 10),
+          Divider(
+            height: 1,
+            color: dark
+                ? Colors.white.withOpacity(0.08)
+                : Colors.black.withOpacity(0.06),
           ),
         ],
       ),
@@ -842,6 +1148,270 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _suggestHeader(List<Song> suggested) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final borderColor =
+        dark ? Colors.white.withOpacity(0.22) : Colors.black.withOpacity(0.15);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 16, 8),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Text(
+              'Gợi ý bài hát',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+            ),
+          ),
+          InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: suggested.isEmpty ? null : () => _playList(suggested, 0),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: borderColor),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.play_arrow_rounded, size: 17),
+                  SizedBox(width: 4),
+                  Text(
+                    'Phát tất cả',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: () {
+              setState(() => _suggestSeed++);
+              if (_suggestCtrl.hasClients) {
+                _suggestCtrl.animateToPage(
+                  0,
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOut,
+                );
+              }
+            },
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: borderColor),
+              ),
+              child: const Icon(Icons.refresh_rounded, size: 17),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Danh sách bài hát 3 hàng/cột trượt ngang (kiểu Top hits / Gợi ý bài hát).
+  Widget _threeRowShelf(List<Song> songs, PageController controller) {
+    if (songs.isEmpty) {
+      return EmptyState(
+        icon: Icons.music_off_outlined,
+        title: 'Chưa có nhạc',
+        subtitle: _status,
+      );
+    }
+    final pageCount = (songs.length / 3).ceil();
+    final rowsInCol = songs.length < 3 ? songs.length : 3;
+    return SizedBox(
+      height: rowsInCol * 70.0 + 4,
+      child: PageView.builder(
+        controller: controller,
+        padEnds: false,
+        itemCount: pageCount,
+        itemBuilder: (_, pageIdx) {
+          final start = pageIdx * 3;
+          final end = (start + 3).clamp(0, songs.length);
+          return Padding(
+            padding: const EdgeInsets.only(left: 16, right: 6),
+            child: Column(
+              children: [
+                for (var idx = start; idx < end; idx++)
+                  _compactSongRow(songs[idx], idx, songs),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _compactSongRow(Song s, int index, List<Song> sourceList) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => _playList(sourceList, index),
+      child: SizedBox(
+        height: 70,
+        child: Row(
+          children: [
+            SongArt(artUri: s.artUri, size: 54, radius: 10, iconSize: 24),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14.5,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    s.artist,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: dark ? Colors.white60 : Colors.black54,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              icon: Icon(
+                Icons.more_horiz_rounded,
+                size: 20,
+                color: dark ? Colors.white54 : Colors.black45,
+              ),
+              tooltip: 'Tùy chọn',
+              onPressed: () => _openDetail(s),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _artistShowcase() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final entries = _byArtist.entries.toList()
+      ..sort((a, b) => b.value.length.compareTo(a.value.length));
+    final top = entries.take(10).toList();
+    return SizedBox(
+      height: 112,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: top.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 14),
+        itemBuilder: (_, i) {
+          final artist = top[i].key;
+          final songs = top[i].value;
+          final cover = songs
+              .map((s) => s.artUri)
+              .firstWhere((u) => u != null && u.isNotEmpty, orElse: () => null);
+          return InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ArtistDetailScreen(artist: artist, songs: songs),
+              ),
+            ),
+            child: SizedBox(
+              width: 78,
+              child: Column(
+                children: [
+                  SongArt(
+                    artUri: cover,
+                    size: 66,
+                    radius: 33,
+                    fallbackIcon: Icons.person_rounded,
+                    iconSize: 28,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    artist,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    '${songs.length} bài',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: dark ? Colors.white54 : Colors.black45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _recentHistorySection() {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _historyFuture,
+      builder: (context, snap) {
+        final rows = snap.data ?? const [];
+        if (rows.isEmpty) return const SizedBox.shrink();
+        final seen = <int>{};
+        final recent = <Song>[];
+        for (final r in rows) {
+          final id = (r['songId'] as num?)?.toInt() ?? 0;
+          if (!seen.add(id)) continue;
+          final data = (r['songData'] ?? '') as String;
+          // Tìm lại bài đầy đủ từ cache để giữ artUri nếu có
+          Song? match;
+          for (final s in _all) {
+            if (s.id == id) {
+              match = s;
+              break;
+            }
+          }
+          recent.add(
+            match ??
+                Song(
+                  id: id,
+                  title: (r['songTitle'] ?? 'Unknown') as String,
+                  artist: (r['songArtist'] ?? 'Unknown') as String,
+                  album: (r['songAlbum'] ?? '') as String,
+                  data: data,
+                  durationMs: (r['songDuration'] as num?)?.toInt() ?? 0,
+                  isOnline: data.startsWith('http'),
+                ),
+          );
+          if (recent.length >= 12) break;
+        }
+        if (recent.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SectionHeader(
+              title: 'Nghe gần đây',
+              subtitle: 'Tiếp tục những giai điệu vừa phát',
+            ),
+            _threeRowShelf(recent, _recentCtrl),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _trendingList(List<Song> songs) {
     if (songs.isEmpty) {
       return EmptyState(icon: Icons.music_off_outlined, title: 'Chưa có nhạc', subtitle: _status);
@@ -979,15 +1549,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         subtitle:
                             'Kết nối mạng để xem và phát nhạc từ Cloud, hoặc chuyển sang tab Bài hát máy / Đã tải.',
                       ),
-                _filteredLocal.isEmpty
-                    ? EmptyState(
-                        icon: Icons.folder_open_rounded,
-                        title: 'Chưa có nhạc trên máy',
-                        subtitle: 'Chọn file âm thanh từ thiết bị để thêm vào thư viện.',
-                        actionLabel: 'Chọn file',
-                        onAction: _pickFiles,
-                      )
-                    : _songListView(_filteredLocal, showDeleteLocal: true),
+                _localSongsTab(),
                 _downloadedTab(),
                 _groupList(_byArtist, 'nghệ sĩ', isArtist: true),
                 _groupList(_byAlbum, 'album', isArtist: false),
@@ -996,6 +1558,50 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _localSongsTab() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (_filteredLocal.isEmpty) {
+      return EmptyState(
+        icon: Icons.folder_open_rounded,
+        title: 'Chưa có nhạc trên máy',
+        subtitle: 'Chọn file âm thanh từ thiết bị để thêm vào thư viện và phát ngay.',
+        actionLabel: 'Chọn file phát nhạc',
+        onAction: () => _pickFiles(autoPlay: true),
+      );
+    }
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${_filteredLocal.length} bài hát trên máy',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: dark ? Colors.white70 : Colors.black54,
+                  ),
+                ),
+              ),
+              GradientPillButton(
+                label: 'Chọn file phát nhạc',
+                icon: Icons.audio_file_rounded,
+                onTap: () => _pickFiles(autoPlay: true),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _songListView(_filteredLocal, showDeleteLocal: true),
+        ),
+      ],
     );
   }
 
@@ -1016,26 +1622,37 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _pullRefresh(Widget child) {
+    return RefreshIndicator(
+      color: const Color(0xFFEC4899),
+      onRefresh: () => _refresh(showLoader: false),
+      child: child,
+    );
+  }
+
   Widget _songListView(List<Song> list, {bool showDeleteLocal = false}) {
     if (list.isEmpty) {
       return EmptyState(icon: Icons.music_note_outlined, title: 'Chưa có bài hát', subtitle: _status);
     }
-    return ListView.builder(
-      padding: const EdgeInsets.only(top: 8, bottom: 16),
-      itemCount: list.length,
-      itemBuilder: (_, i) {
-        final s = list[i];
-        return SongTile(
-          song: s,
-          index: i,
-          isFav: _favIds.contains(s.id),
-          onPlay: () => _playList(list, i),
-          onToggleFav: () => _toggleFav(s),
-          onDetail: () => _openDetail(s),
-          onDelete: () => _deleteLocalFile(s),
-          showDelete: showDeleteLocal,
-        );
-      },
+    return _pullRefresh(
+      ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(top: 8, bottom: 16),
+        itemCount: list.length,
+        itemBuilder: (_, i) {
+          final s = list[i];
+          return SongTile(
+            song: s,
+            index: i,
+            isFav: _favIds.contains(s.id),
+            onPlay: () => _playList(list, i),
+            onToggleFav: () => _toggleFav(s),
+            onDetail: () => _openDetail(s),
+            onDelete: () => _deleteLocalFile(s),
+            showDelete: showDeleteLocal,
+          );
+        },
+      ),
     );
   }
 
@@ -1044,28 +1661,31 @@ class _HomeScreenState extends State<HomeScreen> {
       return EmptyState(icon: Icons.album_outlined, title: 'Chưa có $label');
     }
     final keys = groups.keys.toList()..sort();
-    return ListView.builder(
-      padding: const EdgeInsets.only(top: 8, bottom: 16),
-      itemCount: keys.length,
-      itemBuilder: (_, i) {
-        final k = keys[i];
-        final songs = groups[k]!;
-        return MenuCard(
-          icon: isArtist ? Icons.mic_outlined : Icons.album_outlined,
-          title: k,
-          subtitle: '${songs.length} bài',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => isArtist
-                    ? ArtistDetailScreen(artist: k, songs: songs)
-                    : AlbumDetailScreen(album: k, songs: songs),
-              ),
-            );
-          },
-        );
-      },
+    return _pullRefresh(
+      ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(top: 8, bottom: 16),
+        itemCount: keys.length,
+        itemBuilder: (_, i) {
+          final k = keys[i];
+          final songs = groups[k]!;
+          return MenuCard(
+            icon: isArtist ? Icons.mic_outlined : Icons.album_outlined,
+            title: k,
+            subtitle: '${songs.length} bài',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => isArtist
+                      ? ArtistDetailScreen(artist: k, songs: songs)
+                      : AlbumDetailScreen(album: k, songs: songs),
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -1427,6 +2047,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   value: widget.dark,
                   onChanged: (_) => widget.onToggleTheme?.call(),
                 ),
+              ),
+              _thinDivider(dark),
+              _groupedTile(
+                icon: Icons.dns_outlined,
+                iconColor: const Color(0xFF38BDF8),
+                title: 'Địa chỉ Server (Backend IP)',
+                subtitle: context.read<ApiClient>().baseUrl,
+                onTap: _openServerSettings,
               ),
             ],
           ),

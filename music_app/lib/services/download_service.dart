@@ -11,6 +11,9 @@ import '../widgets/ui_kit.dart';
 import 'audio_cache_service.dart';
 
 class DownloadService {
+  /// Thông báo toàn app mỗi khi có bài hát được tải về hoặc xóa bản tải.
+  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
+
   final AppDatabase db;
   DownloadService({required this.db});
 
@@ -37,6 +40,7 @@ class DownloadService {
           format: ext,
           fileSize: await existing.length());
       await db.upsertSongCache(s.copyWith(isDownloaded: true));
+      changes.value++;
       return filePath;
     }
 
@@ -98,6 +102,7 @@ class DownloadService {
       'fileSize': size,
       'format': ext,
     });
+    changes.value++;
     return filePath;
   }
 
@@ -114,6 +119,7 @@ class DownloadService {
     }
     await db.removeDownload(s.id);
     await db.enqueueSync('DELETE_DOWNLOAD', {'songId': s.id});
+    changes.value++;
   }
 
   String _extOf(Song s) {

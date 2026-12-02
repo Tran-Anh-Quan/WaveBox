@@ -29,13 +29,15 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final savedJwt = prefs.getString('jwt');
   final savedEmail = (savedJwt != null && savedJwt.isNotEmpty) ? prefs.getString('email') : null;
+  final savedServerUrl = prefs.getString('server_url');
   await AppDatabase().switchAccount(savedEmail);
-  runApp(MusicApp(player: player));
+  runApp(MusicApp(player: player, initialBaseUrl: savedServerUrl));
 }
 
 class MusicApp extends StatefulWidget {
   final PlayerController? player;
-  const MusicApp({super.key, this.player});
+  final String? initialBaseUrl;
+  const MusicApp({super.key, this.player, this.initialBaseUrl});
   @override
   State<MusicApp> createState() => _MusicAppState();
 }
@@ -62,6 +64,8 @@ class _MusicAppState extends State<MusicApp> {
     String defaultBaseUrl() {
       const fromEnv = String.fromEnvironment('API_BASE_URL');
       if (fromEnv.isNotEmpty) return fromEnv;
+      final saved = widget.initialBaseUrl?.trim();
+      if (saved != null && saved.isNotEmpty) return saved;
       if (kIsWeb) return 'http://localhost:8080';
       try {
         if (Platform.isAndroid) return 'http://10.0.2.2:8080';

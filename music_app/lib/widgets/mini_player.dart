@@ -51,35 +51,17 @@ class MiniPlayer extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                   fontWeight: FontWeight.w700, fontSize: 14)),
-                          const SizedBox(height: 3),
-                          Row(
-                            children: [
-                              Container(
-                                width: 7,
-                                height: 7,
-                                decoration: BoxDecoration(
-                                  color: s.isOnline
-                                      ? Colors.greenAccent
-                                      : const Color(0xFFA78BFA),
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  s.isOnline
-                                      ? 'Backblaze Cloud • Online'
-                                      : '${s.artist} • Thiết bị',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      fontSize: 11.5,
-                                      color: dark
-                                          ? Colors.white.withOpacity(0.65)
-                                          : Colors.black54),
-                                ),
-                              ),
-                            ],
+                          const SizedBox(height: 2),
+                          Text(
+                            s.artist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: dark
+                                  ? Colors.white.withOpacity(0.65)
+                                  : Colors.black54,
+                            ),
                           ),
                         ],
                       ),

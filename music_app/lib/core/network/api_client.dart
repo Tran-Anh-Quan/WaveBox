@@ -21,7 +21,7 @@ class ApiException implements Exception {
 /// RESTful API client (JSON) cho Backend Spring Boot.
 /// Kèm JWT (Spring Security) gắn vào header Authorization.
 class ApiClient {
-  final String baseUrl;
+  String baseUrl;
   final Duration timeout;
   String? _jwt;
 
@@ -34,6 +34,12 @@ class ApiClient {
 
   ApiClient({required this.baseUrl, String? jwt, this.timeout = const Duration(seconds: 15)})
       : _jwt = jwt;
+
+  void setBaseUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return;
+    baseUrl = trimmed.endsWith('/') ? trimmed.substring(0, trimmed.length - 1) : trimmed;
+  }
 
   void setToken(String? token) => _jwt = token;
   String? get token => _jwt;

@@ -183,11 +183,20 @@ class LyricsService {
         .replaceAll(RegExp(r'\([^)]*\)|\[[^\]]*\]'), ' ')
         .replaceAll(
             RegExp(
-              r'\b(official\s*music\s*video|music\s*video|official\s*video|official\s*audio|official\s*mv|lyric\s*video|lyrics\s*video|feat\.?|ft\.?|mv|lyric|lyrics|audio|remix|cover|live|hd|4k|1080p|320kbps|128kbps)\b',
+              r'\b(official\s*music\s*video|music\s*video|official\s*video|official\s*audio|official\s*mv|lyric\s*video|lyrics\s*video|visualizer|feat\.?|ft\.?|mv|lyric|lyrics|audio|remix|cover|live|hd|4k|1080p|320kbps|128kbps)\b',
               caseSensitive: false,
             ),
             ' ')
         .replaceAll(RegExp(r'[_|]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  /// Chuẩn hóa chuỗi để so sánh khớp tên bài / nghệ sĩ (bỏ dấu câu & khoảng trắng thừa).
+  String _normalizeForMatch(String input) {
+    return _cleanQuery(input)
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
   }
@@ -220,22 +229,23 @@ class LyricsService {
     final cleanArtist = _cleanQuery(rawArtist);
     final primaryArtist = cleanArtist.split(RegExp(r'[,/&]')).first.trim();
     final ignoreArtist = _isGenericArtist(cleanArtist);
+    final expectedSec = song.durationMs > 0 ? (song.durationMs / 1000).round() : 0;
 
     final client = http.Client();
     try {
-      // 1. Thử khớp chính xác qua /api/get
+      // 1. Thử khớp chính xác qua /api/get (ưu tiên cao nhất khi có nghệ sĩ & thời lượng)
       if (!ignoreArtist) {
         final params = <String, String>{
           'track_name': titleQuery,
           'artist_name': primaryArtist.isNotEmpty ? primaryArtist : cleanArtist,
         };
-        if (song.durationMs > 0) {
-          params['duration'] = (song.durationMs / 1000).round().toString();
+        if (expectedSec > 0) {
+          params['duration'] = expectedSec.toString();
         }
         final uri = Uri.https('lrclib.net', '/api/get', params);
         final res = await client
             .get(uri, headers: {'User-Agent': 'WaveboxMusicApp/1.0'})
-            .timeout(const Duration(seconds: 10));
+            .timeout(const Duration(seconds: 8));
         if (res.statusCode == 200) {
           final decoded = jsonDecode(res.body);
           if (decoded is Map) {
@@ -245,34 +255,47 @@ class LyricsService {
         }
       }
 
-      // 2. Tìm kiếm kết hợp tên bài + nghệ sĩ
+      // 2. Tìm kiếm kết hợp tên bài + nghệ sĩ và chấm điểm ứng viên
       if (!ignoreArtist) {
-        final found = await _searchLrcLib(client, {'q': '$titleQuery $primaryArtist'});
+        final found = await _searchLrcLib(
+          client,
+          {'track_name': titleQuery, 'artist_name': primaryArtist},
+          targetTitle: titleQuery,
+          targetArtist: primaryArtist,
+          expectedSec: expectedSec,
+        );
         if (found != null) return found;
+
+        final foundQ = await _searchLrcLib(
+          client,
+          {'q': '$titleQuery $primaryArtist'},
+          targetTitle: titleQuery,
+          targetArtist: primaryArtist,
+          expectedSec: expectedSec,
+        );
+        if (foundQ != null) return foundQ;
       }
 
-      // 3. Tìm theo tên bài đã làm sạch
-      final byTrack = await _searchLrcLib(client, {'track_name': titleQuery});
+      // 3. Tìm theo tên bài đã làm sạch (vẫn chấm điểm theo thời lượng & độ khớp tên)
+      final byTrack = await _searchLrcLib(
+        client,
+        {'track_name': titleQuery},
+        targetTitle: titleQuery,
+        targetArtist: ignoreArtist ? '' : primaryArtist,
+        expectedSec: expectedSec,
+      );
       if (byTrack != null) return byTrack;
 
-      final byQ = await _searchLrcLib(client, {'q': titleQuery});
+      final byQ = await _searchLrcLib(
+        client,
+        {'q': titleQuery},
+        targetTitle: titleQuery,
+        targetArtist: ignoreArtist ? '' : primaryArtist,
+        expectedSec: expectedSec,
+      );
       if (byQ != null) return byQ;
 
-      // 4. Nếu tên bài vẫn dài (ví dụ dính tên ca sĩ ở cuối như "LẠC TRÔI SƠN TÙNG M TP"),
-      // thử tìm với 2-3 từ đầu tiên.
-      final words = titleQuery.split(' ').where((w) => w.isNotEmpty).toList();
-      if (words.length > 3) {
-        final short3 = words.take(3).join(' ');
-        final found3 = await _searchLrcLib(client, {'q': short3});
-        if (found3 != null) return found3;
-      }
-      if (words.length > 2) {
-        final short2 = words.take(2).join(' ');
-        final found2 = await _searchLrcLib(client, {'q': short2});
-        if (found2 != null) return found2;
-      }
-
-      // 5. Fallback cuối: lyrics.ovh (lời thường không timestamp)
+      // 4. Fallback cuối: lyrics.ovh (lời thường không timestamp)
       if (!ignoreArtist) {
         final ovhUri = Uri.https(
           'api.lyrics.ovh',
@@ -280,7 +303,7 @@ class LyricsService {
         );
         final ovhRes = await client
             .get(ovhUri)
-            .timeout(const Duration(seconds: 10));
+            .timeout(const Duration(seconds: 8));
         if (ovhRes.statusCode == 200) {
           final decoded = jsonDecode(ovhRes.body);
           if (decoded is Map) {
@@ -298,25 +321,90 @@ class LyricsService {
   }
 
   Future<String?> _searchLrcLib(
-      http.Client client, Map<String, String> params) async {
+    http.Client client,
+    Map<String, String> params, {
+    required String targetTitle,
+    required String targetArtist,
+    required int expectedSec,
+  }) async {
     final searchUri = Uri.https('lrclib.net', '/api/search', params);
     final searchRes = await client
         .get(searchUri, headers: {'User-Agent': 'WaveboxMusicApp/1.0'})
-        .timeout(const Duration(seconds: 30));
+        .timeout(const Duration(seconds: 8));
     if (searchRes.statusCode != 200) return null;
     final list = jsonDecode(searchRes.body);
     if (list is! List || list.isEmpty) return null;
+
+    final normTargetTitle = _normalizeForMatch(targetTitle);
+    final normTargetArtist = _normalizeForMatch(targetArtist);
+
+    Map? bestItem;
+    var bestScore = -999;
+
     for (final item in list) {
-      if (item is Map) {
-        final synced = '${item['syncedLyrics'] ?? ''}'.trim();
-        if (synced.isNotEmpty) return synced;
+      if (item is! Map) continue;
+      final lyrics = _pickBestLyrics(item);
+      if (lyrics == null) continue;
+
+      var score = 0;
+      final synced = '${item['syncedLyrics'] ?? ''}'.trim();
+      if (synced.isNotEmpty) score += 40;
+
+      final candTitle = _normalizeForMatch('${item['trackName'] ?? ''}');
+      final candArtist = _normalizeForMatch('${item['artistName'] ?? ''}');
+
+      // Khớp tên bài hát
+      if (candTitle == normTargetTitle) {
+        score += 50;
+      } else if (candTitle.contains(normTargetTitle) ||
+          normTargetTitle.contains(candTitle)) {
+        score += 25;
+      } else {
+        score -= 30;
+      }
+
+      // Khớp nghệ sĩ (nếu có)
+      if (normTargetArtist.isNotEmpty) {
+        if (candArtist == normTargetArtist ||
+            candArtist.contains(normTargetArtist) ||
+            normTargetArtist.contains(candArtist)) {
+          score += 35;
+        } else {
+          score -= 20;
+        }
+      }
+
+      // Khớp thời lượng bài hát (tránh lấy nhầm bản remix/cover/cắt ngắn)
+      final candDur = (item['duration'] as num?)?.round() ?? 0;
+      if (expectedSec > 0 && candDur > 0) {
+        final diff = (candDur - expectedSec).abs();
+        if (diff <= 4) {
+          score += 30;
+        } else if (diff <= 12) {
+          score += 15;
+        } else if (diff > 40) {
+          score -= 35;
+        }
+      }
+
+      // Tránh bản karaoke / slowed / sped up nếu tên gốc không phải vậy
+      final rawCandName = '${item['trackName'] ?? ''}'.toLowerCase();
+      final rawTargetLower = targetTitle.toLowerCase();
+      for (final tag in ['karaoke', 'instrumental', 'sped up', 'slowed']) {
+        if (rawCandName.contains(tag) && !rawTargetLower.contains(tag)) {
+          score -= 50;
+        }
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestItem = item;
       }
     }
-    for (final item in list) {
-      if (item is Map) {
-        final plain = '${item['plainLyrics'] ?? ''}'.trim();
-        if (plain.isNotEmpty) return plain;
-      }
+
+    // Chỉ nhận kết quả đạt ngưỡng khớp tối thiểu để tránh hiện nhầm lời bài khác.
+    if (bestItem != null && bestScore >= 20) {
+      return _pickBestLyrics(bestItem);
     }
     return null;
   }
