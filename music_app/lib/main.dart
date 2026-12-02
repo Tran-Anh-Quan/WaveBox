@@ -60,17 +60,18 @@ class _MusicAppState extends State<MusicApp> {
     _loadThemePref(); // Khôi phục giao diện đã lưu
     _player = widget.player ?? PlayerController();
     // Base URL của Backend Spring Boot (UC 8.x).
-    // Tự động phân giải: Android emulator (10.0.2.2), Web/Desktop (127.0.0.1/localhost).
+    // Mặc định trỏ về server Cloud trên Render; có thể ghi đè bằng --dart-define=API_BASE_URL=...
+    // hoặc đổi trong tab Cá nhân -> Địa chỉ Server.
     String defaultBaseUrl() {
       const fromEnv = String.fromEnvironment('API_BASE_URL');
       if (fromEnv.isNotEmpty) return fromEnv;
       final saved = widget.initialBaseUrl?.trim();
-      if (saved != null && saved.isNotEmpty) return saved;
-      if (kIsWeb) return 'http://localhost:8080';
-      try {
-        if (Platform.isAndroid) return 'http://10.0.2.2:8080';
-      } catch (_) {}
-      return 'http://127.0.0.1:8080';
+      if (saved != null &&
+          saved.isNotEmpty &&
+          (!kReleaseMode || saved.startsWith('https://'))) {
+        return saved;
+      }
+      return 'https://wavebox-backend-5riw.onrender.com';
     }
 
     _api = ApiClient(baseUrl: defaultBaseUrl());

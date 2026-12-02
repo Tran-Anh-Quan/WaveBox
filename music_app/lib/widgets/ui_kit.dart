@@ -126,7 +126,7 @@ class GradientPillButton extends StatelessWidget {
 
 /// Base URL backend dùng để ghép đường dẫn tương đối như `/covers/...`.
 /// Được gán khi app khởi động (xem main.dart) từ ApiClient.baseUrl.
-String artBaseUrl = 'http://10.0.2.2:8080';
+String artBaseUrl = 'https://wavebox-backend-5riw.onrender.com';
 
 bool _isRemote(String uri) =>
     uri.startsWith('http://') ||

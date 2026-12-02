@@ -19,7 +19,7 @@ class SongRepository {
   Future<List<dynamic>> fetchOnlineSongs() async {
     dynamic data;
     try {
-      data = await api.get('/api/songs').timeout(const Duration(seconds: 12));
+      data = await api.get('/api/songs').timeout(const Duration(seconds: 30));
     } catch (e) {
       // Không fallback sang 127.0.0.1: trên emulator Android đó là chính máy ảo, không phải backend.
       rethrow;

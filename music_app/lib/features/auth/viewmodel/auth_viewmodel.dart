@@ -69,7 +69,7 @@ class AuthViewModel extends ChangeNotifier {
       {
         final session = await repo
             .loginEmail(emailInput.trim(), password)
-            .timeout(const Duration(seconds: 5));
+            .timeout(const Duration(seconds: 30));
         token = session.token;
         email = session.email ?? emailInput.trim();
         displayName = session.displayName ?? email!.split('@').first;
