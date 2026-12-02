@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>WaveBox — Quản lý file nhạc</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">W</div>
+      <div>
+        <h1>WaveBox</h1>
+        <p class="sub">Quản lý file nhạc trên host</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="conn" class="pill pill-off"><i></i>Chưa kết nối</span>
+      <button id="themeBtn" class="icon-btn" title="Đổi giao diện sáng/tối">◐</button>
+    </div>
+  </header>
+
+  <section class="stats" id="stats">
+    <div class="stat"><span class="stat-num" id="sAudio">—</span><span class="stat-lbl">File nhạc</span></div>
+    <div class="stat"><span class="stat-num" id="sAudioSize">—</span><span class="stat-lbl">Dung lượng nhạc</span></div>
+    <div class="stat"><span class="stat-num" id="sCover">—</span><span class="stat-lbl">Ảnh bìa</span></div>
+    <div class="stat"><span class="stat-num" id="sDb">—</span><span class="stat-lbl">Bài trong DB</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Đăng nhập quản trị</h2>
+    <p class="hint">Dùng tài khoản admin của backend để các API upload/xoá được phép.</p>
+    <div class="row">
+      <input id="email" type="email" placeholder="admin@wavebox.com" autocomplete="username">
+      <input id="pass" type="password" placeholder="Mật khẩu" autocomplete="current-password">
+      <button id="loginBtn" class="btn btn-primary">Đăng nhập</button>
+    </div>
+    <div class="row">
+      <input id="apiBase" type="url" placeholder="http://100.116.227.24:8080" spellcheck="false">
+      <button id="saveBase" class="btn btn-ghost">Lưu API</button>
+    </div>
+    <p id="loginMsg" class="msg"></p>
+  </section>
+
+  <section class="card">
+    <h2>Tải nhạc lên host</h2>
+    <p class="hint">Kéo thả nhiều file hoặc chọn từ máy. File có ID3 sẽ tự lấy tên bài, ca sĩ, album.</p>
+    <div id="drop" class="drop">
+      <input id="fileInput" type="file" multiple accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac,.webm" hidden>
+      <div class="drop-inner">
+        <div class="drop-icon">⬆</div>
+        <p><b>Chọn file nhạc</b> hoặc kéo thả vào đây</p>
+        <small>MP3 · M4A · AAC · OGG · WAV · FLAC · WEBM</small>
+      </div>
+    </div>
+    <div class="row">
+      <input id="ovTitle" type="text" placeholder="Tiêu đề (để trống = lấy từ ID3)">
+      <input id="ovArtist" type="text" placeholder="Ca sĩ (để trống = lấy từ ID3)">
+    </div>
+    <div class="row">
+      <input id="ovAlbum" type="text" placeholder="Album (để trống = lấy từ ID3)">
+      <input id="ovGenre" type="text" placeholder="Thể loại">
+      <button id="uploadBtn" class="btn btn-primary" disabled>Tải lên</button>
+    </div>
+    <div id="queue" class="queue"></div>
+    <div id="upMsg" class="msg"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>File trên host</h2>
+      <div class="tabs">
+        <button class="tab active" data-folder="songs">Nhạc</button>
+        <button class="tab" data-folder="covers">Ảnh bìa</button>
+        <button id="refreshBtn" class="btn btn-ghost btn-sm">Tải lại</button>
+      </div>
+    </div>
+    <p id="storageRoot" class="hint mono"></p>
+    <div id="fileTable" class="table-wrap">
+      <div class="empty">Chưa tải danh sách file.</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Kết nối từ app</h2>
+      <div class="tabs">
+        <button id="connRefreshBtn" class="btn btn-ghost btn-sm">Tải lại</button>
+        <button id="connClearBtn" class="btn btn-ghost btn-sm">Xoá log</button>
+      </div>
+    </div>
+    <p class="hint">
+      Mỗi dòng là một request từ app trên điện thoại tới host. Dùng để xác nhận
+      app có thực sự kết nối được không và request nào đang lỗi.
+    </p>
+    <div class="conn-stats" id="connStats"></div>
+    <div id="connTable" class="table-wrap">
+      <div class="empty">Chưa có kết nối nào được ghi nhận.</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Danh sách bài trong Database</h2>
+    <p class="hint">Bài đã đăng ký trong catalog (khớp với những gì app Flutter hiển thị ở tab Nhạc Cloud).</p>
+    <div id="songTable" class="table-wrap">
+      <div class="empty">Chưa tải danh sách bài.</div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

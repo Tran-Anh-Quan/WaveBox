@@ -8,7 +8,10 @@ import java.util.Set;
 public final class MediaValidation {
     private MediaValidation() {}
     public static String audio(MultipartFile file) throws IOException {
-        if (file.isEmpty() || file.getSize() > 50L * 1024 * 1024) throw new IllegalArgumentException("Audio không hợp lệ");
+        // Trùng với spring.servlet.multipart.max-file-size (200MB) để file lớn
+        // bị chặn ở tầng multipart với thông báo rõ ràng, không phải 413 khi
+        // đã stream hết file lên server.
+        if (file.isEmpty() || file.getSize() > 200L * 1024 * 1024) throw new IllegalArgumentException("Audio không hợp lệ");
         String name = file.getOriginalFilename();
         String ext = name != null && name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT) : "";
         byte[] b;

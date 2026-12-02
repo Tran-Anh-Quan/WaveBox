@@ -178,8 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
             title: '${e['title'] ?? 'Bài online $i'}',
             artist: '${(e['artist'] is Map ? e['artist']['name'] : e['artist']) ?? 'Unknown Artist'}',
             album: '${(e['album'] is Map ? e['album']['title'] : e['album']) ?? 'Cloud'}',
-            data: stream,
-            durationMs: (e['durationMs'] as num?)?.toInt() ?? 0,
+            data: stream,            durationMs: (e['durationMs'] as num?)?.toInt() ?? 0,
             artUri: e['coverUrl'] as String?,
             isOnline: true,
             isDownloaded: downloadedIds.contains(id),
@@ -444,6 +443,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   runSpacing: 6,
                   children: [
                     ActionChip(
+                      label: const Text('Tailscale 100.116.227.24'),
+                      onPressed: () => ctrl.text = 'http://100.116.227.24:8080',
+                    ),
+                    ActionChip(
                       label: const Text('LAN 192.168.0.100'),
                       onPressed: () => ctrl.text = 'http://192.168.0.100:8080',
                     ),
@@ -520,16 +523,51 @@ class _HomeScreenState extends State<HomeScreen> {
     );
 
     if (saved == null || saved.isEmpty) return;
+    final changed = saved != api.baseUrl;
     api.setBaseUrl(saved);
-    artBaseUrl = api.baseUrl;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('server_url', api.baseUrl);
+    // Token do server cũ cấp có thể không còn hợp lệ trên server mới (khác
+    // JWT secret / khác database). Chỉ đăng xuất khi server mới thực sự
+    // từ chối token — đổi IP LAN sang IP Tailscale của cùng một server thì
+    // phiên vẫn dùng được, không nên buộc đăng nhập lại.
+    var needLogin = false;
+    if (changed) {
+      final auth = context.read<AuthViewModel>();
+      if (auth.isLoggedIn) {
+        needLogin = !await _sessionStillValid(api);
+        if (needLogin) {
+          await auth.logout();
+        }
+      }
+    }
     if (mounted) {
       setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Đã đổi Server sang ${api.baseUrl}')),
+        SnackBar(
+          content: Text(needLogin
+              ? 'Đã đổi Server sang ${api.baseUrl}. Phiên cũ không dùng được, '
+                  'vui lòng đăng nhập lại.'
+              : 'Đã đổi Server sang ${api.baseUrl}'),
+        ),
       );
       await _refresh();
+    }
+  }
+
+  /// Kiểm tra token hiện tại còn được server mới chấp nhận không.
+  ///
+  /// Gọi `GET /api/auth/me` (endpoint cần xác thực). Nếu server trả 401 thì
+  /// token cũ không dùng được trên server này → cần đăng nhập lại.
+  Future<bool> _sessionStillValid(ApiClient api) async {
+    try {
+      await api.get('/api/auth/me');
+      return true;
+    } on ApiException catch (e) {
+      return !e.isUnauthorized;
+    } catch (_) {
+      // Không gọi được server (mạng, timeout) → giữ phiên, không đăng xuất.
+      return true;
     }
   }
 
@@ -605,8 +643,34 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _playList(List<Song> list, int i) {
+    final song = (i >= 0 && i < list.length) ? list[i] : null;
+    // Nhạc online của backend yêu cầu token (ROLE_USER/ROLE_ADMIN). Khách
+    // chưa đăng nhập sẽ nhận 401 từ server → hỏi đăng nhập trước khi phát
+    // để tránh báo lỗi "không tải được nhạc" khó hiểu.
+    if (song != null && _needsLoginForPlayback(song)) {
+      _promptLogin();
+      return;
+    }
     context.read<PlayerController>().setQueue(list, startAt: i);
     Navigator.push(context, MaterialPageRoute(builder: (_) => const PlayerScreen()));
+  }
+
+  /// Bài nhạc online cần đăng nhập; bài đã tải về máy thì phát được offline.
+  bool _needsLoginForPlayback(Song song) {
+    if (context.read<AuthViewModel>().isLoggedIn) return false;
+    if (song.isDownloaded) return false;
+    final data = song.data;
+    return song.isOnline || data.startsWith('http') || data.startsWith('/api/');
+  }
+
+  /// Mở màn hình đăng nhập kèm thông báo ngắn cho người dùng.
+  Future<void> _promptLogin() async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Phát nhạc trực tuyến cần đăng nhập. Vui lòng đăng nhập trước.'),
+      ),
+    );
+    await _openLogin();
   }
 
   @override

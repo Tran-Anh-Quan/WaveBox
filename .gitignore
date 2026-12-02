@@ -48,3 +48,26 @@ Desktop.ini
 # Spring Boot backend build & local H2 database
 backend/target/
 backend/data/
+
+# File sinh ra khi chay local (khong theo vao git)
+backend/run.err
+backend/cp.txt
+backend/cp_token.txt
+
+# Anh chup man hinh & file debug tam thoi
+/_wb*.png
+/_wb*.mp3
+/_ui.xml
+tool/_*.png
+tool/_*.xml
+tool/_*.m4a
+tool/__pycache__/
+tool/*.class
+
+# File nhip thu nghiem trong tool/ (nhac ALAC mau, jar phan tich)
+/tool/phone_*.m4a
+/tool/phone_*.bin
+/tool/*.jar
+
+# Bao cao loi Gradle (sinh moi moi lan build)
+music_app/android/build/reports/

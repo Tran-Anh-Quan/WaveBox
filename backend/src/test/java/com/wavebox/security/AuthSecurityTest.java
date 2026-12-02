@@ -35,6 +35,7 @@ class AuthSecurityTest {
     @MockBean SongRepository songs;
     @MockBean Id3MetadataService metadata;
     @MockBean BackblazeB2Service storage;
+    @MockBean AudioTranscodeService audioTranscode;
     private User user;
     private final String password = UUID.randomUUID().toString();
     @DynamicPropertySource static void properties(DynamicPropertyRegistry registry) {

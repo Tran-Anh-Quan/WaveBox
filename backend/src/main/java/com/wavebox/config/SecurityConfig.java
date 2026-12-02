@@ -43,6 +43,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/files/**").denyAll()
                         .requestMatchers("/api/songs/*/stream", "/api/songs/*/download", "/api/songs/*/stream-token")
                             .hasAnyAuthority("ROLE_USER", "ROLE_ADMIN")
+                        // Ảnh bìa phục vụ công khai: Image.network của Flutter không
+                        // gắn được header Authorization, nếu chặn thì ảnh không hiện.
+                        .requestMatchers("/api/songs/*/cover").permitAll()
                         .requestMatchers(
                                 "/api/auth/register",
                                 "/api/auth/login",

@@ -13,6 +13,7 @@ import software.amazon.awssdk.services.s3.model.S3Object;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 
@@ -30,10 +31,12 @@ public class B2SongImportService {
 
     private final BackblazeB2Service storage;
     private final SongRepository songs;
+    private final AudioTranscodeService transcode;
 
-    public B2SongImportService(BackblazeB2Service storage, SongRepository songs) {
+    public B2SongImportService(BackblazeB2Service storage, SongRepository songs, AudioTranscodeService transcode) {
         this.storage = storage;
         this.songs = songs;
+        this.transcode = transcode;
     }
 
     public record Result(int scanned, int inserted, int skipped, int failed) {}
@@ -53,7 +56,12 @@ public class B2SongImportService {
                 continue;
             }
             try {
-                songs.save(buildSong(key, obj.size(), adminEmail, readTags(key)));
+                Song song = buildSong(key, obj.size(), adminEmail, readTags(key));
+                // File .m4a chứa ALAC không phát được trên Android (không có
+                // decoder audio/alac). Ghi nhận codec thật để admin biết cần
+                // transcode; file gốc trên bucket vẫn được giữ nguyên.
+                song.setFormat(resolveFormat(song.getFormat(), key));
+                songs.save(song);
                 inserted++;
             } catch (Exception e) {
                 // Không log message vì có thể chứa thông tin object; chỉ ghi loại lỗi.
@@ -92,6 +100,32 @@ public class B2SongImportService {
     }
 
     record Id3Tags(String title, String artist, String album, String genre, long durationMs) {}
+
+    /**
+     * Xác định định dạng thực tế của object để client hiển thị đúng.
+     *
+     * <p>Với file .m4a, ta kiểm tra codec trong container MP4: nếu là ALAC thì
+     * ghi nhận là "alac" thay vì "m4a", để admin GUI hiển thị cảnh báo codec
+     * không được hỗ trợ thay vì im lặng khi phát.
+     */
+    private String resolveFormat(String declaredFormat, String key) {
+        if (declaredFormat == null || !"m4a".equals(declaredFormat.toLowerCase(Locale.ROOT))) {
+            return declaredFormat;
+        }
+        try {
+            var bytes = storage.downloadBytes(key);
+            Path temp = Files.createTempFile("wavebox_fmt_", ".m4a");
+            try {
+                Files.write(temp, bytes);
+                if (AudioTranscodeService.isAlacM4a(temp)) return "alac";
+            } finally {
+                Files.deleteIfExists(temp);
+            }
+        } catch (Exception e) {
+            log.warn("B2 import: không xác định được codec của object ({})", e.getClass().getSimpleName());
+        }
+        return declaredFormat;
+    }
 
     Song buildSong(String key, Long size, String adminEmail, Id3Tags tags) {
         String fileName = key.substring(key.lastIndexOf('/') + 1);

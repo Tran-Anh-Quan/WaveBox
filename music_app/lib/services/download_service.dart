@@ -4,6 +4,8 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/network/api_client.dart'
+    show mediaHeadersFor, resolveMediaUrl;
 import '../core/theme/app_theme.dart';
 import '../data/app_database.dart';
 import '../models/song.dart';
@@ -46,11 +48,11 @@ class DownloadService {
 
     // Nếu bài hát đã được cache trọn vẹn khi phát online thì chép thẳng sang
     // thư mục downloads, vừa nhanh vừa hoạt động kể cả khi mạng chập chờn.
-    final cached = await AudioCacheService.instance.cachedFile(s.data);
+    final cached = await AudioCacheService.instance.cachedFile(s.data, format: s.format);
     if (cached != null && await cached.exists() && await cached.length() > 0) {
       await cached.copy(filePath);
     } else {
-      final uri = Uri.tryParse(s.data.trim());
+      final uri = Uri.tryParse(resolveMediaUrl(s.data.trim()));
       if (uri == null || !uri.hasScheme) {
         throw Exception('Đường dẫn bài hát không hợp lệ');
       }
@@ -60,6 +62,7 @@ class DownloadService {
       final client = http.Client();
       try {
         final req = http.Request('GET', uri);
+        req.headers.addAll(mediaHeadersFor(uri.toString()));
         final res = await client.send(req).timeout(const Duration(seconds: 30));
         if (res.statusCode < 200 || res.statusCode >= 300) {
           throw Exception('Tải thất bại (HTTP ${res.statusCode})');

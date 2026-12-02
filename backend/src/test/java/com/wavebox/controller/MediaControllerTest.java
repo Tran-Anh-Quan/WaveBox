@@ -59,6 +59,10 @@ class MediaControllerTest {
     }
     @Test void privateB2SongRedirectsToPresignedUrlWithoutCaching() throws Exception {
         var presignStorage = mock(BackblazeB2Service.class);
+        // Kịch bản "file nằm trong bucket B2 riêng": chỉ khi backend thực sự
+        // kết nối B2 thì mới chuyển hướng sang presigned URL. Ở chế độ local
+        // storage, storageKey vẫn có nhưng phải phục vụ trực tiếp từ đĩa.
+        when(presignStorage.isConnectedToB2()).thenReturn(true);
         when(presignStorage.presignedUrlForKey("songs/private.mp3")).thenReturn("https://signed.example/songs/private.mp3?X-Amz=1");
         when(songs.findById(2L)).thenReturn(Optional.of(Song.builder().id(2L).title("Private")
                 .streamUrl("https://f005.example/file/b/songs/private.mp3").storageKey("songs/private.mp3").build()));
@@ -72,5 +76,20 @@ class MediaControllerTest {
         var response = mvc.perform(get("/api/songs/1/download")).andExpect(status().isOk())
                 .andExpect(content().bytes(bytes)).andReturn().getResponse();
         assertThat(response.getHeader("Content-Disposition")).startsWith("attachment;").doesNotContain("\r", "\n");
+    }
+
+    @Test void largeFileRangeIsStreamedWithoutBufferingWholeFile() throws Exception {
+        // File .m4a/.flac vài chục MB: phải trả đúng vùng byte yêu cầu mà không
+        // nạp toàn bộ file vào RAM, nếu không trình phát sẽ timeout.
+        byte[] big = new byte[6 * 1024 * 1024];
+        for (int i = 0; i < big.length; i++) big[i] = (byte) (i % 251);
+        Files.write(root.resolve("songs/big.m4a"), big);
+        when(songs.findById(3L)).thenReturn(Optional.of(Song.builder().id(3L).title("Big")
+                .streamUrl("http://localhost:8080/api/files/songs/big.m4a").build()));
+        mvc.perform(get("/api/songs/3/stream").header("Range", "bytes=1048576-2097151"))
+                .andExpect(status().isPartialContent())
+                .andExpect(header().string("Content-Range", "bytes 1048576-2097151/" + big.length))
+                .andExpect(header().longValue("Content-Length", 1048576))
+                .andExpect(content().bytes(java.util.Arrays.copyOfRange(big, 1048576, 2097152)));
     }
 }

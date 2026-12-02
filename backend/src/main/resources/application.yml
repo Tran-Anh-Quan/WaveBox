@@ -13,8 +13,11 @@ spring:
   servlet:
     multipart:
       enabled: true
-      max-file-size: 50MB
-      max-request-size: 50MB
+      # File .m4a/.flac thường lớn hơn nhiều so với .mp3 (một bản nhạc lossless
+      # 40-100 MB). Giới hạn 50MB khiến upload bị từ chối với 413 trước khi tới
+      # tầng kiểm tra MIME, nên nâng lên 200MB cho cả file lẫn request.
+      max-file-size: 200MB
+      max-request-size: 200MB
 
   # PostgreSQL Database
   datasource:
@@ -78,7 +81,7 @@ security:
 logging:
   level:
     root: INFO
-    org.springframework.web: INFO
+    org.springframework.web: DEBUG
     org.springframework.security: INFO
     org.hibernate.SQL: WARN
     org.hibernate.orm.jdbc.bind: "OFF"

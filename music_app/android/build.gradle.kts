@@ -1,18 +1,3 @@
-// Plugin on_audio_query_android cũ chưa khai báo namespace cho AGP 8.
-subprojects {
-    if (name == "on_audio_query_android") {
-        plugins.withId("com.android.library") {
-            extensions.configure<com.android.build.gradle.LibraryExtension> {
-                namespace = "com.lucasjosino.on_audio_query"
-                compileOptions {
-                    sourceCompatibility = JavaVersion.VERSION_17
-                    targetCompatibility = JavaVersion.VERSION_17
-                }
-            }
-        }
-    }
-}
-
 allprojects {
     repositories {
         google()
@@ -32,6 +17,73 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(":app")
+}
+
+// AGP 8+ bắt buộc mỗi module phải khai báo `namespace`.
+// Một số plugin cũ trong pub cache (vd. on_audio_query_android) chưa khai báo,
+// nên ta gán namespace theo `package` trong AndroidManifest của chúng.
+subprojects {
+    plugins.withId("com.android.library") {
+        val androidExt = extensions.findByName("android")
+        if (androidExt != null) {
+            val hasNamespace = try {
+                val m = androidExt.javaClass.methods.firstOrNull {
+                    it.name == "getNamespace" && it.parameterCount == 0
+                }
+                m?.invoke(androidExt) != null
+            } catch (e: Throwable) {
+                false
+            }
+            if (!hasNamespace) {
+                val manifest = project.file("src/main/AndroidManifest.xml")
+                if (manifest.exists()) {
+                    val pkg = Regex("package\\s*=\\s*\"([^\"]+)\"").find(manifest.readText())?.groupValues?.get(1)
+                    if (!pkg.isNullOrBlank()) {
+                        try {
+                            val setter = androidExt.javaClass.methods.firstOrNull {
+                                it.name == "namespace" && it.parameterCount == 1
+                            }
+                            setter?.invoke(androidExt, pkg)
+                            logger.lifecycle("Set namespace '$pkg' for module '${project.name}'")
+                        } catch (e: Throwable) {
+                            logger.warn("Could not set namespace for '${project.name}': ${e.message}")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Đồng bộ JVM target cho MỌI module (app + plugin) về Java 17.
+// Plugin cũ (vd. on_audio_query_android) khai báo Java 11 / Kotlin mặc định 21
+// -> AGP báo lỗi "Inconsistent JVM Target Compatibility".
+subprojects {
+    plugins.withId("com.android.library") {
+        extensions.configure<com.android.build.api.dsl.LibraryExtension>("android") {
+            compileOptions {
+                // AGP 9 "finalize" các giá trị khi plugin đã cấu hình xong,
+                // nên chỉ gán khi chưa được set (tránh lỗi "has been finalized").
+                try {
+                    sourceCompatibility = JavaVersion.VERSION_17
+                } catch (e: Throwable) {
+                    logger.info("sourceCompatibility of '${project.name}' already finalized")
+                }
+                try {
+                    targetCompatibility = JavaVersion.VERSION_17
+                } catch (e: Throwable) {
+                    logger.info("targetCompatibility of '${project.name}' already finalized")
+                }
+            }
+        }
+    }
+    plugins.withId("org.jetbrains.kotlin.android") {
+        extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension>("kotlin") {
+            compilerOptions {
+                jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+            }
+        }
+    }
 }
 
 tasks.register<Delete>("clean") {

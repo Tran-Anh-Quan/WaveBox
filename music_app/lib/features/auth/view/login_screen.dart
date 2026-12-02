@@ -433,6 +433,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                     onPressed: () {
                                       _email.text = AdminCredentials.email;
                                       _pass.text = AdminCredentials.password;
+                                      // Phải setState để TextField vẽ lại giá trị:
+                                      // gán trực tiếp vào controller không tự thông
+                                      // báo thay đổi cho widget, nên ô nhập vẫn
+                                      // hiển thị placeholder và validate báo rỗng.
+                                      setState(() {});
                                     },
                                     icon: const Icon(
                                       Icons.admin_panel_settings_rounded,

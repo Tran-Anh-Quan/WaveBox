@@ -4,5 +4,5 @@ class AdminCredentials {
   AdminCredentials._();
 
   static const String email = 'admin@wavebox.com';
-  static const String password = 'Test@12345';
+  static const String password = 'admin123';
 }

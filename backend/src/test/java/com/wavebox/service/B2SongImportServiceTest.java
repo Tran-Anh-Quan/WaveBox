@@ -18,7 +18,7 @@ class B2SongImportServiceTest {
     void parsesArtistAndTitleFromFileName() {
         var storage = mock(BackblazeB2Service.class);
         when(storage.buildObjectUrl(any())).thenReturn("https://example.test/file/b/songs/x.mp3");
-        var importer = new B2SongImportService(storage, mock(SongRepository.class));
+        var importer = new B2SongImportService(storage, mock(SongRepository.class), mock(AudioTranscodeService.class));
         Song s = importer.buildSong("songs/Sơn Tùng - Chạy ngay đi.mp3", 1234L, "admin@wavebox.com", null);
         assertThat(s.getArtist()).isEqualTo("Sơn Tùng");
         assertThat(s.getTitle()).isEqualTo("Chạy ngay đi");
@@ -30,7 +30,7 @@ class B2SongImportServiceTest {
     void id3TagsOverrideFileNameDefaults() {
         var storage = mock(BackblazeB2Service.class);
         when(storage.buildObjectUrl(any())).thenReturn("https://example.test/file/b/songs/x.mp3");
-        var importer = new B2SongImportService(storage, mock(SongRepository.class));
+        var importer = new B2SongImportService(storage, mock(SongRepository.class), mock(AudioTranscodeService.class));
         var tags = new B2SongImportService.Id3Tags("Tiêu đề ID3", "Ca sĩ ID3", "Album ID3", "Pop", 215000L);
         Song s = importer.buildSong("songs/abc.mp3", 99L, "admin@wavebox.com", tags);
         assertThat(s.getTitle()).isEqualTo("Tiêu đề ID3");
@@ -44,7 +44,7 @@ class B2SongImportServiceTest {
     void mp4UsesFileNameWithoutId3() {
         var storage = mock(BackblazeB2Service.class);
         when(storage.buildObjectUrl(any())).thenReturn("https://example.test/file/b/songs/clip.mp4");
-        var importer = new B2SongImportService(storage, mock(SongRepository.class));
+        var importer = new B2SongImportService(storage, mock(SongRepository.class), mock(AudioTranscodeService.class));
         Song s = importer.buildSong("songs/clip.mp4", 5L, "admin@wavebox.com", null);
         assertThat(s.getFormat()).isEqualTo("mp4");
         assertThat(s.getTitle()).isEqualTo("clip");
@@ -61,7 +61,7 @@ class B2SongImportServiceTest {
         when(songs.findByStorageKey("songs/a.mp3")).thenReturn(Optional.of(new Song()));
         when(songs.findByStorageKey("songs/b.mp4")).thenReturn(Optional.empty());
 
-        var result = new B2SongImportService(storage, songs).importAll("admin@wavebox.com");
+        var result = new B2SongImportService(storage, songs, mock(AudioTranscodeService.class)).importAll("admin@wavebox.com");
 
         assertThat(result.scanned()).isEqualTo(2);
         assertThat(result.inserted()).isEqualTo(1);
@@ -77,7 +77,7 @@ class B2SongImportServiceTest {
         when(storage.listAudioObjects()).thenReturn(List.of(
                 S3Object.builder().key("other/x.mp3").build(),
                 S3Object.builder().key("songs/../secret.mp3").build()));
-        var result = new B2SongImportService(storage, songs).importAll("admin@wavebox.com");
+        var result = new B2SongImportService(storage, songs, mock(AudioTranscodeService.class)).importAll("admin@wavebox.com");
         assertThat(result.inserted()).isZero();
         verify(songs, never()).save(any());
     }

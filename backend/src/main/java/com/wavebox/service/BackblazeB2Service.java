@@ -17,6 +17,10 @@ import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignReques
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -59,6 +63,49 @@ public class BackblazeB2Service {
         if (!"songs".equals(folder)) throw new IllegalArgumentException("Storage folder không hợp lệ");
         String s3Key = folder + "/" + UUID.randomUUID() + "." + ext;
         return uploadBytes(s3Key, file.getBytes(), file.getContentType());
+    }
+
+    /**
+     * Upload audio cho file .m4a, tự động transcode ALAC sang AAC.
+     *
+     * <p>File .m4a thực tế thường là ALAC (Apple Lossless) trong container MP4.
+     * Android không có decoder {@code audio/alac} nên client sẽ phát ra im lặng
+     * mà không báo lỗi. Ở đây ta transcode sang AAC trước khi lưu lên storage
+     * để mọi client đều phát được.
+     *
+     * @return key của object đã lưu (đã transcode nếu cần)
+     */
+    public String uploadAudioTranscoding(MultipartFile file, String folder, AudioTranscodeService transcode)
+            throws IOException {
+        String ext = MediaValidation.audio(file);
+        if (!"songs".equals(folder)) throw new IllegalArgumentException("Storage folder không hợp lệ");
+
+        Path temp = null;
+        try {
+            temp = Files.createTempFile("wavebox_up_", "." + ext);
+            try (InputStream in = file.getInputStream()) {
+                Files.copy(in, temp, StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (!"m4a".equals(ext)) {
+                String key = folder + "/" + UUID.randomUUID() + "." + ext;
+                return uploadBytes(key, Files.readAllBytes(temp), file.getContentType());
+            }
+            Path aac = transcode.transcodeAlacToAac(temp);
+            if (aac != null) {
+                try {
+                    String key = folder + "/" + UUID.randomUUID() + ".m4a";
+                    return uploadBytes(key, Files.readAllBytes(aac), AudioTranscodeService.contentTypeFor("m4a"));
+                } finally {
+                    Files.deleteIfExists(aac);
+                }
+            }
+            // Không transcode được (thiếu ffmpeg hoặc không phải ALAC): vẫn lưu
+            // file gốc để không mất dữ liệu của người dùng.
+            String key = folder + "/" + UUID.randomUUID() + "." + ext;
+            return uploadBytes(key, Files.readAllBytes(temp), file.getContentType());
+        } finally {
+            if (temp != null) Files.deleteIfExists(temp);
+        }
     }
 
     /**
@@ -162,6 +209,15 @@ public class BackblazeB2Service {
     }
 
     private String extractS3Key(String urlOrKey) {
+        // Local storage: URL trả về có dạng http://localhost:8080/api/files/<key>.
+        // Phải nhận biết trước, nếu không sẽ trả null và gây NullPointerException
+        // ở buildObjectUrl() khi upload bằng local storage.
+        String localMarker = "/api/files/";
+        int idxLocal = urlOrKey.indexOf(localMarker);
+        if (idxLocal != -1) {
+            return urlOrKey.substring(idxLocal + localMarker.length());
+        }
+
         String marker1 = "/file/" + bucketName + "/";
         int idx1 = urlOrKey.indexOf(marker1);
         if (idx1 != -1) {
@@ -232,9 +288,22 @@ public class BackblazeB2Service {
         return extractS3Key(stored);
     }
 
+    /**
+     * Dựng URL công khai cho một storage key.
+     *
+     * <p>Ở chế độ local storage (không có B2), link trả về dùng tiền tố
+     * {@code http://localhost:8080/api/files/}. Đây chỉ là "chìa khoá" nội bộ
+     * để {@link #localAudio(String)} tra cứu file trên đĩa — client không
+     * dùng trực tiếp link này mà đi qua {@code /api/songs/{id}/stream}.
+     */
     public String buildObjectUrl(String s3Key) {
+        if (s3Key == null) return null;
+        String key = s3Key.replaceFirst("^/+", "");
+        if (s3Client == null) {
+            return "http://localhost:8080/api/files/" + key;
+        }
         String base = downloadUrl.replaceAll("/+$", "");
-        return base + "/" + s3Key.replaceFirst("^/+", "");
+        return base + "/" + key;
     }
 
     public boolean isConnectedToB2() {
@@ -250,10 +319,11 @@ public class BackblazeB2Service {
     public java.nio.file.Path localAudio(String stored) throws IOException {
         if (!localEnabled || s3Client != null) throw new org.springframework.web.server.ResponseStatusException(
                 org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Local media chưa khả dụng");
-        String prefix = "http://localhost:8080/api/files/";
-        if (stored == null || !stored.startsWith(prefix)) throw new org.springframework.web.server.ResponseStatusException(
+        // Dùng chung hàm trích key với upload/delete nên không phụ thuộc cứng
+        // vào một tiền tố URL cụ thể.
+        String key = keyFromStoredUrl(stored);
+        if (key == null || key.isBlank()) throw new org.springframework.web.server.ResponseStatusException(
                 org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Storage mapping chưa hỗ trợ");
-        String key = stored.substring(prefix.length());
         try { validateKey(key); } catch (IllegalArgumentException ex) {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
@@ -262,6 +332,33 @@ public class BackblazeB2Service {
         var target = root.resolve(key).normalize();
         if (!java.nio.file.Files.isRegularFile(target)) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         if (!target.toRealPath().startsWith(root.toRealPath())) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        return target.toRealPath();
+    }
+
+    /**
+     * Tra cứu file ảnh bìa trên đĩa (chế độ local storage).
+     *
+     * <p>Chỉ phục vụ key thuộc thư mục {@code covers/}. URL lưu trong DB có
+     * thể dạng {@code http://localhost:8080/api/files/covers/xxx.jpg} — hàm
+     * {@link #keyFromStoredUrl(String)} tách ra đúng {@code covers/xxx.jpg}.
+     */
+    public java.nio.file.Path localCover(String stored) throws IOException {
+        if (!localEnabled || s3Client != null) throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Local media chưa khả dụng");
+        String key = keyFromStoredUrl(stored);
+        if (key == null || key.isBlank()) throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND);
+        try { validateKey(key); } catch (IllegalArgumentException ex) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        }
+        if (!key.startsWith("covers/")) throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND);
+        var root = java.nio.file.Path.of(mockStorageDir).toAbsolutePath().normalize();
+        var target = root.resolve(key).normalize();
+        if (!java.nio.file.Files.isRegularFile(target)) throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND);
+        if (!target.toRealPath().startsWith(root.toRealPath())) throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND);
         return target.toRealPath();
     }
 

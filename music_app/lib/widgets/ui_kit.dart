@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../core/network/api_client.dart' show resolveMediaUrl;
 import '../core/theme/app_theme.dart';
 import '../models/song.dart';
 
@@ -124,24 +125,20 @@ class GradientPillButton extends StatelessWidget {
   }
 }
 
-/// Base URL backend dùng để ghép đường dẫn tương đối như `/covers/...`.
-/// Được gán khi app khởi động (xem main.dart) từ ApiClient.baseUrl.
-String artBaseUrl = 'https://wavebox-backend-5riw.onrender.com';
-
+/// Ảnh bìa là URL remote (http/https hoặc đường dẫn tương đối của backend).
 bool _isRemote(String uri) =>
     uri.startsWith('http://') ||
     uri.startsWith('https://') ||
+    uri.startsWith('/api/') ||
     uri.startsWith('/covers/') ||
     uri.startsWith('/songs/');
 
 /// Chuẩn hóa artUri online thành URL tuyệt đối để Image.network tải được.
-String resolveArtUrl(String uri) {
-  if (uri.startsWith('http://') || uri.startsWith('https://')) return uri;
-  final base = artBaseUrl.endsWith('/')
-      ? artBaseUrl.substring(0, artBaseUrl.length - 1)
-      : artBaseUrl;
-  return '$base$uri';
-}
+///
+/// Backend có thể trả đường dẫn tương đối (`/api/songs/12/cover`) — khi đó
+/// ghép với base URL của server đang trỏ tới, nên ảnh vẫn hiện khi app chạy
+/// trên máy khác (điện thoại qua LAN) chứ không phải `localhost`.
+String resolveArtUrl(String uri) => resolveMediaUrl(uri);
 
 /// Ảnh bìa bài hát: ưu tiên hiển thị artUri thật (online/local), fallback GradientArt.
 /// Ảnh luôn được crop đúng tỉ lệ 1:1 qua BoxFit.cover + ClipRRect.

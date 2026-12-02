@@ -57,7 +57,15 @@ public class CatalogService {
         return PageResponse.from(songs.findAll(spec, PageRequest.of(page, size, ordering)).map(this::toResponse));
     }
 
-    /** Bài có storage_key (bucket private) trả presigned URL TTL 2 giờ; bài cũ giữ stream_url. */
+    /**
+     * Bài có storage_key (bucket private) trả presigned URL TTL 2 giờ; bài cũ giữ stream_url.
+     *
+     * <p>Ở chế độ local storage (không có B2), trả về **đường dẫn tương đối**
+     * {@code /api/songs/{id}/stream} thay vì URL tuyệt đối trỏ về
+     * {@code localhost}. Nhờ vậy client ở máy khác (điện thoại qua Tailscale
+     * hay LAN) ghép được với base URL của nó, thay vì cố truy cập localhost
+     * của chính thiết bị đó.
+     */
     private SongResponse toResponse(Song song) {
         String key = song.getStorageKey();
         String coverKey = coverKeyOf(song.getCoverUrl());
@@ -68,6 +76,11 @@ public class CatalogService {
             } catch (RuntimeException ignored) {
                 // Không lộ lỗi/URL; trả stream_url gốc.
             }
+        }
+        if (storage != null && !storage.isConnectedToB2()) {
+            // Local storage: dùng đường dẫn tương đối do backend phục vụ.
+            String cover = coverKey == null ? null : "/api/songs/" + song.getId() + "/cover";
+            return SongResponse.from(song, "/api/songs/" + song.getId() + "/stream", cover);
         }
         return SongResponse.from(song);
     }

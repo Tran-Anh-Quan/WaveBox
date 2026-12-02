@@ -18,6 +18,62 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// Base URL dùng cho các tài nguyên media (stream, ảnh bìa, tải về) được
+/// backend trả về dưới dạng **đường dẫn tương đối** (ví dụ
+/// `/api/songs/12/stream`).
+///
+/// Biến này được đồng bộ với [ApiClient.baseUrl] mỗi khi người dùng đổi
+/// server, nên client ở máy khác (điện thoại qua LAN) ghép được URL đúng
+/// với server đang trỏ tới thay vì `localhost` của chính thiết bị đó.
+String mediaBaseUrl = 'https://wavebox-backend-5riw.onrender.com';
+
+/// Token JWT hiện tại, dùng cho các request media ngoài [ApiClient]
+/// (just_audio, Image.network, http client của download/cache).
+String? mediaAuthToken;
+
+/// Header Authorization cho request media.
+Map<String, String> mediaAuthHeaders() {
+  final token = mediaAuthToken;
+  if (token == null || token.isEmpty) return const <String, String>{};
+  return <String, String>{'Authorization': 'Bearer $token'};
+}
+
+/// Chuyển URL media tương đối thành URL tuyệt đối theo [mediaBaseUrl].
+///
+/// URL đã là tuyệt đối (http/https) thì giữ nguyên — đó là trường hợp
+/// backend đã cấp presigned URL của Backblaze B2.
+///
+/// Chỉ ghép với base URL khi đường dẫn là đường dẫn của backend
+/// (`/api/...`, `/covers/...`, `/songs/...`). Đường dẫn file cục bộ trên
+/// Android cũng bắt đầu bằng `/` (ví dụ `/storage/emulated/0/Music/...`) nên
+/// tuyệt đối không được ghép — nếu không app sẽ không tìm thấy file nhạc đã
+/// quét trong máy.
+String resolveMediaUrl(String raw) {
+  final value = raw.trim();
+  if (value.isEmpty) return value;
+  if (value.startsWith('http://') || value.startsWith('https://')) return value;
+  final isBackendPath = value.startsWith('/api/') ||
+      value.startsWith('/covers/') ||
+      value.startsWith('/songs/');
+  if (!isBackendPath) return value;
+  final base = mediaBaseUrl.endsWith('/')
+      ? mediaBaseUrl.substring(0, mediaBaseUrl.length - 1)
+      : mediaBaseUrl;
+  return '$base$value';
+}
+
+/// Header Authorization chỉ áp dụng khi URL trỏ về chính backend của app.
+///
+/// URL presigned của Backblaze B2 đã có chữ ký riêng; gửi kèm header
+/// `Authorization` sẽ khiến B2 từ chối request ("only one auth mechanism").
+Map<String, String> mediaHeadersFor(String url) {
+  final base = mediaBaseUrl.endsWith('/')
+      ? mediaBaseUrl.substring(0, mediaBaseUrl.length - 1)
+      : mediaBaseUrl;
+  if (!url.startsWith(base)) return const <String, String>{};
+  return mediaAuthHeaders();
+}
+
 /// RESTful API client (JSON) cho Backend Spring Boot.
 /// Kèm JWT (Spring Security) gắn vào header Authorization.
 class ApiClient {
@@ -39,9 +95,15 @@ class ApiClient {
     final trimmed = url.trim();
     if (trimmed.isEmpty) return;
     baseUrl = trimmed.endsWith('/') ? trimmed.substring(0, trimmed.length - 1) : trimmed;
+    // Đồng bộ base URL media để các URL tương đối từ backend ghép đúng host.
+    mediaBaseUrl = baseUrl;
   }
 
-  void setToken(String? token) => _jwt = token;
+  void setToken(String? token) {
+    _jwt = token;
+    // Token media dùng chung cho just_audio / Image.network / http client.
+    mediaAuthToken = (token == null || token.isEmpty) ? null : token;
+  }
   String? get token => _jwt;
 
   Map<String, String> get _headers => {

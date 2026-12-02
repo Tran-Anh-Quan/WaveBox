@@ -30,6 +30,9 @@ public class AdminSongController {
     @Autowired
     private SongRepository songRepository;
 
+    @Autowired
+    private com.wavebox.service.AudioTranscodeService audioTranscodeService;
+
     /**
      * Quy trình 6 bước tải nhạc lên Cloud cho Admin:
      * 1. Nhận file MP3 từ Admin (App / Swagger / Postman)
@@ -77,7 +80,9 @@ public class AdminSongController {
             String finalGenre = (customGenre != null && !customGenre.isBlank()) ? customGenre.trim() : id3.getGenre();
 
             // Bước 3 & 4: Upload file MP3 và Ảnh bìa lên Backblaze B2
-            String streamUrl = backblazeB2Service.uploadAudio(file, "songs");
+            // File .m4a chứa ALAC sẽ được transcode sang AAC ở đây vì Android
+            // không có decoder audio/alac (xem AudioTranscodeService).
+            String streamUrl = backblazeB2Service.uploadAudioTranscoding(file, "songs", audioTranscodeService);
             uploadedKey = backblazeB2Service.keyFromStoredUrl(streamUrl);
 
             String coverUrl = null;
