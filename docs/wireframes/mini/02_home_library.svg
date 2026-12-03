@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="940" viewBox="0 0 680 940">
+<rect x="0" y="0" width="680" height="940" fill="#FFFFFF" />
+<line x1="34" y1="74" x2="646" y2="74" stroke="#2B2B2B" stroke-width="1.4" stroke-linecap="butt"/>
+<text x="34" y="44" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#2B2B2B" font-weight="bold" letter-spacing="1.5" >WAVEBOX</text>
+<text x="608" y="41" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" text-anchor="middle" letter-spacing="0.8" >ALBUM</text>
+<text x="540.8" y="41" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" text-anchor="middle" letter-spacing="0.8" >NGHỆ SĨ</text>
+<text x="470" y="41" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" text-anchor="middle" letter-spacing="0.8" >ĐÃ TẢI</text>
+<text x="399.2" y="41" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" text-anchor="middle" letter-spacing="0.8" >BÀI HÁT</text>
+<line x1="34" y1="108" x2="122" y2="108" stroke="#2B2B2B" stroke-width="1.4" stroke-linecap="butt"/>
+<text x="34" y="98" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#2B2B2B" font-weight="bold" >Bài hát máy</text>
+<text x="184" y="98" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#2B2B2B" >Đã tải</text>
+<text x="334" y="98" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#2B2B2B" >Nghệ sĩ</text>
+<text x="484" y="98" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#2B2B2B" >Album</text>
+<line x1="34" y1="114" x2="646" y2="114" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<rect x="34" y="138" width="54" height="54" fill="none" stroke="#6E6E6E" stroke-width="1.4" />
+<line x1="42" y1="146" x2="80" y2="184" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="80" y1="146" x2="42" y2="184" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="106" y1="152" x2="336" y2="152" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<line x1="106" y1="166" x2="236" y2="166" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<circle cx="576" cy="165" r="8" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<line x1="572.4" y1="161.4" x2="579.6" y2="168.6" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="579.6" y1="161.4" x2="572.4" y2="168.6" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="157" x2="624" y2="157" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="165" x2="624" y2="165" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="173" x2="624" y2="173" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="34" y1="204" x2="646" y2="204" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<rect x="34" y="216" width="54" height="54" fill="none" stroke="#6E6E6E" stroke-width="1.4" />
+<line x1="42" y1="224" x2="80" y2="262" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="80" y1="224" x2="42" y2="262" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="106" y1="230" x2="336" y2="230" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<line x1="106" y1="244" x2="236" y2="244" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<circle cx="576" cy="243" r="8" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<line x1="572.4" y1="239.4" x2="579.6" y2="246.6" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="579.6" y1="239.4" x2="572.4" y2="246.6" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="235" x2="624" y2="235" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="243" x2="624" y2="243" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="251" x2="624" y2="251" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="34" y1="282" x2="646" y2="282" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<rect x="34" y="294" width="54" height="54" fill="none" stroke="#6E6E6E" stroke-width="1.4" />
+<line x1="42" y1="302" x2="80" y2="340" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="80" y1="302" x2="42" y2="340" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="106" y1="308" x2="336" y2="308" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<line x1="106" y1="322" x2="236" y2="322" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<circle cx="576" cy="321" r="8" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<line x1="572.4" y1="317.4" x2="579.6" y2="324.6" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="579.6" y1="317.4" x2="572.4" y2="324.6" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="313" x2="624" y2="313" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="321" x2="624" y2="321" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="329" x2="624" y2="329" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="34" y1="360" x2="646" y2="360" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<rect x="34" y="372" width="54" height="54" fill="none" stroke="#6E6E6E" stroke-width="1.4" />
+<line x1="42" y1="380" x2="80" y2="418" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="80" y1="380" x2="42" y2="418" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="106" y1="386" x2="336" y2="386" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<line x1="106" y1="400" x2="236" y2="400" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<circle cx="576" cy="399" r="8" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<line x1="572.4" y1="395.4" x2="579.6" y2="402.6" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="579.6" y1="395.4" x2="572.4" y2="402.6" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="391" x2="624" y2="391" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="399" x2="624" y2="399" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="407" x2="624" y2="407" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="34" y1="438" x2="646" y2="438" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<rect x="34" y="450" width="54" height="54" fill="none" stroke="#6E6E6E" stroke-width="1.4" />
+<line x1="42" y1="458" x2="80" y2="496" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="80" y1="458" x2="42" y2="496" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="106" y1="464" x2="336" y2="464" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<line x1="106" y1="478" x2="236" y2="478" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<circle cx="576" cy="477" r="8" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<line x1="572.4" y1="473.4" x2="579.6" y2="480.6" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="579.6" y1="473.4" x2="572.4" y2="480.6" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="469" x2="624" y2="469" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="477" x2="624" y2="477" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="608" y1="485" x2="624" y2="485" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<rect x="496" y="540" width="150" height="38" rx="3" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<text x="571" y="563.32" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#2B2B2B" font-weight="bold" text-anchor="middle" >CHỌN FILE</text>
+<line x1="34" y1="610" x2="646" y2="610" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<text x="34" y="646" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#2B2B2B" font-weight="bold" >NGHỆ SĨ</text>
+<line x1="34" y1="653" x2="90.84" y2="653" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<rect x="34" y="664" width="294" height="84" fill="none" stroke="#6E6E6E" stroke-width="1.4" />
+<line x1="34" y1="664" x2="328" y2="748" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="328" y1="664" x2="34" y2="748" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="34" y1="766" x2="269.2" y2="766" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<line x1="34" y1="780" x2="181" y2="780" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<rect x="352" y="664" width="294" height="84" fill="none" stroke="#6E6E6E" stroke-width="1.4" />
+<line x1="352" y1="664" x2="646" y2="748" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="646" y1="664" x2="352" y2="748" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="352" y1="766" x2="587.2" y2="766" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<line x1="352" y1="780" x2="499" y2="780" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<line x1="34" y1="806" x2="646" y2="806" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<rect x="34" y="830" width="612" height="60" rx="4" fill="none" stroke="#2B2B2B" stroke-width="1" />
+<rect x="42" y="838" width="44" height="44" fill="none" stroke="#6E6E6E" stroke-width="1.4" />
+<line x1="49" y1="845" x2="79" y2="875" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="79" y1="845" x2="49" y2="875" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<text x="96" y="854" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#2B2B2B" font-weight="bold" >Nắng Trong Mắt</text>
+<text x="96" y="870" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#A8A8A8" >Sơn Tùng M-TP</text>
+<circle cx="584" cy="860" r="13" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<polyline points="579,854 591,860 579,866" fill="none" stroke="#2B2B2B" stroke-width="1.4" stroke-linejoin="round"/>
+<polyline points="614,854 622,860 614,866" fill="none" stroke="#2B2B2B" stroke-width="1.4" stroke-linejoin="round"/>
+<line x1="34" y1="887" x2="266.56" y2="887" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="266.56" y1="887" x2="646" y2="887" stroke="#D8D8D8" stroke-width="1" stroke-linecap="butt"/>
+<polygon points="110.5,902.24 118.5,916.24 102.5,916.24" fill="none" stroke="#2B2B2B" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="110.5" y="930" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" text-anchor="middle" >Khám phá</text>
+<rect x="255.5" y="902.24" width="16" height="16" rx="2" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<line x1="255.5" y1="902.24" x2="271.5" y2="918.24" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="271.5" y1="902.24" x2="255.5" y2="918.24" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<text x="263.5" y="930" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" font-weight="bold" text-anchor="middle" >Thư viện</text>
+<line x1="241.5" y1="938" x2="285.5" y2="938" stroke="#2B2B2B" stroke-width="1.4" stroke-linecap="butt"/>
+<line x1="408.5" y1="902.24" x2="424.5" y2="902.24" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="408.5" y1="910.24" x2="424.5" y2="910.24" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="408.5" y1="918.24" x2="424.5" y2="918.24" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<text x="416.5" y="930" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" text-anchor="middle" >Playlist</text>
+<circle cx="569.5" cy="910.24" r="8" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<line x1="565.9" y1="906.64" x2="573.1" y2="913.84" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<line x1="573.1" y1="906.64" x2="565.9" y2="913.84" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<text x="569.5" y="930" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" text-anchor="middle" >Cá nhân</text>
+</svg>

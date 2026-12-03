@@ -142,6 +142,26 @@ input:focus { outline: 2px solid rgba(139, 92, 246, .45); outline-offset: 1px; b
 .btn-danger { background: rgba(239, 68, 68, .14); color: #fca5a5; border-color: rgba(239, 68, 68, .35); }
 .btn-danger:hover { background: rgba(239, 68, 68, .26); }
 
+/* ---------- chế độ kết nối ---------- */
+.modes {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line);
+}
+.modes-label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.modes-list { display: flex; gap: 8px; flex-wrap: wrap; flex: 1 1 320px; }
+.mode-chip {
+  display: flex; flex-direction: column; gap: 2px; align-items: flex-start;
+  padding: 8px 12px; border-radius: 11px;
+  background: var(--card-2); border: 1px solid var(--line);
+  color: var(--text); font-family: inherit; font-size: 12.5px;
+  cursor: pointer; text-align: left; min-width: 132px;
+}
+.mode-chip:hover { border-color: var(--accent); }
+.mode-chip b { font-weight: 700; font-size: 13px; }
+.mode-chip .mono { font-size: 11px; color: var(--muted); }
+.mode-chip.active { border-color: var(--accent); background: rgba(139, 92, 246, .16); }
+.mode-chip.active .mono { color: var(--text); }
+
 .msg { margin: 10px 0 0; font-size: 13px; min-height: 18px; }
 .msg.err { color: #fca5a5; }
 .msg.ok { color: #86efac; }

@@ -50,7 +50,18 @@ async function api(path, opts = {}) {
     headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(opts.json);
   }
-  const res = await fetch(`${state.base}${path}`, { ...opts, headers });
+  let res;
+  try {
+    res = await fetch(`${state.base}${path}`, { ...opts, headers });
+  } catch (e) {
+    // fetch() chỉ reject ở tầng mạng (backend chưa chạy, sai địa chỉ, CORS
+    // chặn) — trình duyệt không cho biết lý do cụ thể. Báo rõ để người dùng
+    // biết cần bật backend chứ không tưởng sai mật khẩu.
+    throw new Error(
+      `Không kết nối được backend tại ${state.base}. `
+      + 'Hãy chạy BAU_HOST.bat (hoặc start_host.ps1) để bật Spring Boot trên cổng 8080, '
+      + 'rồi kiểm tra lại địa chỉ API ở ô "API Base".');
+  }
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = { message: text }; }
@@ -96,6 +107,78 @@ $('saveBase').onclick = () => {
 };
 
 $('apiBase').value = state.base;
+
+/* ------------------------------------------------- chế độ kết nối */
+/* Chọn chế độ kết nối giữa: LAN Tailscale (IP 100.x), LAN cùng Wi-Fi
+ * (IP nội bộ) hay qua cáp USB (adb reverse -> 127.0.0.1). Máy host tự công bố
+ * danh sách IP qua endpoint công khai /api/network/interfaces.
+ */
+const modeState = { tailscale: null, lan: null, usb: 'http://127.0.0.1:8080' };
+
+/** Đọc danh sách IP của máy host để để đấy độ chế độ. */
+async function loadHostInterfaces() {
+  const msg = $('modeMsg');
+  msg.textContent = 'Đang dò máy host...'; msg.className = 'msg';
+  // Thử truyền đến API base hiện tại trước; nếu không được thì
+  // thử loopback — GUI thưỗng chạy ngay trên máy host.
+  const candidates = [state.base, `${location.protocol}//${location.hostname}:8080`, 'http://127.0.0.1:8080'];
+  for (const base of candidates) {
+    if (!base) continue;
+    try {
+      const res = await fetch(`${base}/api/network/interfaces`);
+      if (!res.ok) continue;
+      const list = await res.json();
+      if (!Array.isArray(list) || !list.length) continue;
+      modeState.tailscale = null;
+      modeState.lan = null;
+      list.forEach((it) => {
+        const url = `http://${it.address}:8080`;
+        if (it.type === 'tailscale' && !modeState.tailscale) modeState.tailscale = url;
+        if (it.type === 'lan' && !modeState.lan) modeState.lan = url;
+      });
+      $('addrTailscale').textContent = modeState.tailscale
+        ? new URL(modeState.tailscale).host : 'chưa có';
+      $('addrLan').textContent = modeState.lan
+        ? new URL(modeState.lan).host : 'chưa có';
+      const found = [modeState.tailscale, modeState.lan].filter(Boolean).length;
+      msg.textContent = found
+        ? `Tìm thấy ${found} đường chối tới máy host.`
+        : 'Máy host không có IP LAN/Tailscale nào để dùng.';
+      msg.className = found ? 'msg ok' : 'msg';
+      return true;
+    } catch { /* thử đường khác */ }
+  }
+  msg.textContent = 'Không gối được backend để dò IP máy host.';
+  msg.className = 'msg err';
+  return false;
+}
+
+$('modeScanBtn').onclick = loadHostInterfaces;
+
+document.querySelectorAll('.mode-chip').forEach((chip) => {
+  chip.onclick = async () => {
+    const mode = chip.dataset.mode;
+    if (mode !== 'usb' && !modeState[mode]) {
+      // Chưa dò để biết IP đúng dùng đấu tiên.
+      await loadHostInterfaces();
+      if (!modeState[mode]) {
+        toast(`Không có IP cho chế độ "${mode}".`, 'err');
+        return;
+      }
+    }
+    const url = modeState[mode];
+    if (!url) return;
+    $('apiBase').value = url;
+    state.base = url;
+    localStorage.setItem(LS.base, url);
+    toast(`Đã chuyển sang ${mode === 'usb' ? 'Qua cáp USB' : (mode === 'tailscale' ? 'LAN Tailscale' : 'LAN cùng Wi-Fi')}: ${url}`, 'ok');
+    $('modeMsg').textContent = `API hiện tại ${url}.`;
+    $('modeMsg').className = 'msg ok';
+  };
+});
+
+// Dò sẵ để sẽ đọc đẹa cáy để để cã đảy để bố.
+loadHostInterfaces();
 
 /* ------------------------------------------------------------------ theme */
 $('themeBtn').onclick = () => {

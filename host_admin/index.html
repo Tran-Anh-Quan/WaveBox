@@ -39,9 +39,25 @@
       <button id="loginBtn" class="btn btn-primary">Đăng nhập</button>
     </div>
     <div class="row">
-      <input id="apiBase" type="url" placeholder="http://100.116.227.24:8080" spellcheck="false">
+      <input id="apiBase" type="url" placeholder="http://192.168.1.20:8080" spellcheck="false">
       <button id="saveBase" class="btn btn-ghost">Lưu API</button>
     </div>
+    <div class="modes">
+      <span class="modes-label">Chế độ kết nối:</span>
+      <div class="modes-list" id="modeList">
+        <button class="mode-chip" data-mode="tailscale" title="Dùng IP Tailscale của máy host">
+          <b>LAN Tailscale</b><span class="mono" id="addrTailscale">—</span>
+        </button>
+        <button class="mode-chip" data-mode="lan" title="Dùng IP Wi-Fi của máy host (cùng mạng)">
+          <b>LAN cùng Wi-Fi</b><span class="mono" id="addrLan">—</span>
+        </button>
+        <button class="mode-chip" data-mode="usb" title="Qua cáp USB, cần adb reverse tcp:8080 tcp:8080">
+          <b>Qua cáp USB</b><span class="mono">127.0.0.1:8080</span>
+        </button>
+      </div>
+      <button id="modeScanBtn" class="btn btn-ghost btn-sm">Dò máy host</button>
+    </div>
+    <p id="modeMsg" class="msg"></p>
     <p id="loginMsg" class="msg"></p>
   </section>
 

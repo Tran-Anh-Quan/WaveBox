@@ -55,6 +55,44 @@ subprojects {
     }
 }
 
+// Ép compileSdk cho MỌI plugin lên >= 34.
+// Plugin cũ trong pub cache (vd. on_audio_query_android 1.1.0) hardcode
+// `compileSdkVersion 33`, trong khi dependency của chúng (exifinterface 1.4.1)
+// bắt buộc compile >= 34 -> AGP báo lỗi "requires ... compile against version 34".
+// Ứng dụng chính đã dùng flutter.compileSdkVersion (36) nên chỉ cần nâng plugin.
+//
+// AGP 9 dùng API mới: `compileSdk { version = release(apiLevel) }`.
+// `compileSdk` đọc được là thuộc tính Integer của DSL (getCompileSdk()),
+// còn `compileSdk { ... }` là hàm cấu hình block.
+//
+// Gán SAU khi plugin tự khai báo `compileSdkVersion 33`: dùng
+// `project.afterEvaluate` với cờ `evaluated` để không ném lỗi khi project
+// đã được evaluate xong (app thường được evaluate trước các plugin).
+subprojects {
+    val androidProject = this
+    if (!androidProject.state.executed) {
+        androidProject.afterEvaluate {
+            plugins.withId("com.android.library") {
+                extensions.configure<com.android.build.api.dsl.LibraryExtension>("android") {
+                    val current = compileSdk
+                    if (current != null && current < 34) {
+                        compileSdk { version = release(34) }
+                    }
+                }
+            }
+        }
+    } else {
+        plugins.withId("com.android.library") {
+            extensions.configure<com.android.build.api.dsl.LibraryExtension>("android") {
+                val current = compileSdk
+                if (current != null && current < 34) {
+                    compileSdk { version = release(34) }
+                }
+            }
+        }
+    }
+}
+
 // Đồng bộ JVM target cho MỌI module (app + plugin) về Java 17.
 // Plugin cũ (vd. on_audio_query_android) khai báo Java 11 / Kotlin mặc định 21
 // -> AGP báo lỗi "Inconsistent JVM Target Compatibility".

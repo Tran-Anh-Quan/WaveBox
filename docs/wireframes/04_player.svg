@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="880" viewBox="0 0 440 880">
+<defs><linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#EC4899"/></linearGradient><linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2A1658"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient><linearGradient id="plyr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3B1D8F"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient></defs>
+<rect x="0" y="0" width="440" height="880" fill="url(#plyr)" />
+<rect x="0.5" y="0.5" width="439" height="879" fill="none" stroke="#372C63" stroke-width="1" />
+<rect x="0" y="0" width="440" height="46" fill="#160F2E" />
+<line x1="0" y1="46" x2="440" y2="46" stroke="#372C63" stroke-width="1" stroke-linecap="round" />
+<text x="16" y="21" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#FFFFFF" font-weight="bold" >PlayerScreen</text>
+<text x="16" y="37" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6F6590" >screens/player_screen.dart  ·  nền playerGradient</text>
+<text x="424" y="15" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" font-weight="bold" text-anchor="end" >9:41</text>
+<rect x="378" y="16" width="2.5" height="3" rx="0.5" fill="#A9A0C9" />
+<rect x="382" y="14" width="2.5" height="5" rx="0.5" fill="#A9A0C9" />
+<rect x="386" y="12" width="2.5" height="7" rx="0.5" fill="#A9A0C9" />
+<rect x="390" y="10" width="2.5" height="9" rx="0.5" fill="#A9A0C9" />
+<rect x="400" y="12" width="16" height="8" rx="1.5" fill="none" stroke="#A9A0C9" stroke-width="1" />
+<rect x="402" y="14" width="10" height="4" fill="#A9A0C9" />
+<path d="M 21.7 64.4 L 28 72.05 L 34.3 64.4" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="220" y="62" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" font-weight="bold" text-anchor="middle" letter-spacing="2.5" >ĐANG PHÁT</text>
+<text x="220" y="78" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#FFFFFF" font-weight="bold" text-anchor="middle" >Wavebox Player</text>
+<path d="M 404.8 65.48 L 407.95 65.48 L 411.55 61.7 L 411.55 74.3 L 407.95 70.52 L 404.8 70.52 Z" fill="#FFFFFF" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="413.35" y1="63.95" x2="419.65" y2="72.05" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" />
+<line x1="419.65" y1="63.95" x2="413.35" y2="72.05" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" />
+<rect x="16" y="94" width="408" height="250" rx="28" fill="url(#brand)" />
+<path d="M 214.5 246.5 L 214.5 180.5 L 255.75 169.5 L 255.75 235.5" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="198" cy="247.6" r="16.5" fill="FFFFFF" />
+<circle cx="239.25" cy="236.6" r="16.5" fill="FFFFFF" />
+<rect x="30" y="108" width="46" height="14" rx="7" fill="#0B0718" opacity="0.55" />
+<path d="M 35.7 116.54 A 1.9800000000000002 1.9800000000000002 0 0 1 37.46 113.68 A 2.4200000000000004 2.4200000000000004 0 0 1 42.08 114.34 A 1.848 1.848 0 0 1 41.64 116.54 Z" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="46" y="118.08" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#FFFFFF" >Online</text>
+<circle cx="84" cy="115" r="6" fill="#34D399" opacity="0.22" />
+<path d="M 81.8 115.0 L 83.52 116.8 L 86.48 113.2" fill="none" stroke="#34D399" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="350" y="108" width="60" height="18" rx="9" fill="#0B0718" opacity="0.55" />
+<text x="380" y="121" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#FFFFFF" font-weight="bold" text-anchor="middle" >MP3</text>
+<text x="16" y="364" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" font-style="italic" >Ảnh bìa 300 px bo góc 28 · Hero art_{id} · nhãn nguồn + định dạng</text>
+<text x="220" y="392" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#FFFFFF" font-weight="bold" text-anchor="middle" >Nắng Trong Mắt</text>
+<text x="220" y="412" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#A9A0C9" text-anchor="middle" >Sơn Tùng M-TP • Hồng Trần</text>
+<text x="220" y="428" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#6F6590" text-anchor="middle" >3.7 MB</text>
+<rect x="16" y="440" width="408" height="26" rx="12" fill="#F87171" opacity="0.12" />
+<path d="M 32 448.75 L 36.75 456.75 L 27.25 456.75 Z" fill="none" stroke="#F87171" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="32" y1="451.75" x2="32" y2="454.4" stroke="#F87171" stroke-width="1.6" stroke-linecap="round" />
+<circle cx="32" cy="455.6" r="0.45" fill="#F87171" />
+<text x="46" y="457" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#F87171" >Khung cảnh báo đỏ khi file hỏng / tự chuyển bài sau 600 ms</text>
+<rect x="16" y="480" width="408" height="4" rx="2" fill="#FFFFFF" opacity="0.13" />
+<rect x="16" y="480" width="146.88" height="4" rx="2" fill="#A78BFA" />
+<circle cx="162.88" cy="482" r="7" fill="#A78BFA" />
+<text x="16" y="500" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#FFFFFF" font-weight="bold" >01:24</text>
+<text x="424" y="500" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#FFFFFF" font-weight="bold" text-anchor="end" >03:42</text>
+<rect x="16" y="512" width="408" height="40" rx="16" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<path d="M 30.4 530.04 L 32.85 530.04 L 35.65 527.1 L 35.65 536.9 L 32.85 533.96 L 30.4 533.96 Z" fill="#A9A0C9" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 37.4 529.2 A 3.5 3.5 0 0 1 37.4 534.8" fill="none" stroke="#A9A0C9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="52" y="530" width="348" height="4" rx="2" fill="#FFFFFF" opacity="0.13" />
+<rect x="52" y="530" width="243.6" height="4" rx="2" fill="#A78BFA" />
+<circle cx="295.6" cy="532" r="7" fill="#A78BFA" />
+<path d="M 400.4 530.04 L 402.85 530.04 L 405.65 527.1 L 405.65 536.9 L 402.85 533.96 L 400.4 533.96 Z" fill="#A9A0C9" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 407.4 529.2 A 3.5 3.5 0 0 1 407.4 534.8" fill="none" stroke="#A9A0C9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 34.0 581.0 L 44.0 591.0 L 47.0 591.0" fill="none" stroke="#A78BFA" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 34.0 591.0 L 44.0 581.0 L 47.0 581.0" fill="none" stroke="#A78BFA" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 46.5 577.5 L 50.5 581.0 L 46.5 584.5" fill="none" stroke="#A78BFA" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 46.5 587.5 L 50.5 591.0 L 46.5 594.5" fill="none" stroke="#A78BFA" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 118.5 576.9 L 107.45 586 L 118.5 595.1 Z" fill="#FFFFFF" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="103.55" y="576.9" width="2.08" height="18.2" fill="#FFFFFF" />
+<circle cx="220" cy="586" r="27" fill="url(#brand)" />
+<path d="M 213.95 577.2 L 228.25 586 L 213.95 594.8 Z" fill="FFFFFF" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 337.5 576.9 L 348.55 586 L 337.5 595.1 Z" fill="#FFFFFF" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="350.37" y="576.9" width="2.08" height="18.2" fill="#FFFFFF" />
+<path d="M 407.0 582.5 L 407.0 580.0 Q 407.0 578.0 409.5 578.0 L 418.5 578.0 Q 421.0 578.0 421.0 580.5 L 421.0 590.0 Q 421.0 592.5 418.5 592.5 L 409.5 592.5 Q 407.0 592.5 407.0 590.0" fill="none" stroke="#A9A0C9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="220" y="630" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" text-anchor="middle" >Shuffle · Trước · Phát · Sau · Repeat</text>
+<rect x="158" y="648" width="124" height="34" rx="17" fill="none" stroke="#372C63" stroke-width="1.2" />
+<path d="M 188.45 664.65 A 5.6000000000000005 5.6000000000000005 0 1 1 181.1 660.8 A 5.25 5.25 0 0 0 188.45 664.65 Z" fill="none" stroke="#A9A0C9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="198.6" y="669" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#A9A0C9" font-weight="bold" >Hẹn giờ ngủ</text>
+<text x="220" y="698" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" text-anchor="middle" >Tự dừng lúc 23:30</text>
+<text x="16" y="726" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#FFFFFF" font-weight="bold" >Danh sách chờ  •  12 bài</text>
+<rect x="16" y="740" width="408" height="36" rx="16" fill="url(#brand)" />
+<text x="30" y="763" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="FFFFFF" font-weight="bold" >1</text>
+<text x="46" y="756" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="FFFFFF" font-weight="bold" >Nắng Trong Mắt</text>
+<text x="46" y="768" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#FFFFFF" >Sơn Tùng M-TP</text>
+<rect x="16" y="780" width="408" height="36" rx="16" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<text x="30" y="803" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#FFFFFF" font-weight="bold" >2</text>
+<text x="46" y="796" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#FFFFFF" font-weight="bold" >Hai Cô Chính Nhất</text>
+<text x="46" y="808" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#A9A0C9" >Sơn Tùng M-TP</text>
+<rect x="16" y="820" width="408" height="36" rx="16" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<text x="30" y="843" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#FFFFFF" font-weight="bold" >3</text>
+<text x="46" y="836" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#FFFFFF" font-weight="bold" >Đừng Để Ai Của Mình</text>
+<text x="46" y="848" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#A9A0C9" >Đen Vũ</text>
+</svg>

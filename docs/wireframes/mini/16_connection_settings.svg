@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="900" viewBox="0 0 680 900">
+<rect x="0" y="0" width="680" height="900" fill="#FFFFFF" />
+<line x1="34" y1="74" x2="646" y2="74" stroke="#2B2B2B" stroke-width="1.4" stroke-linecap="butt"/>
+<text x="34" y="44" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#2B2B2B" font-weight="bold" letter-spacing="1.5" >WAVEBOX</text>
+<rect x="550" y="22" width="96" height="30" rx="3" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<text x="598" y="42" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" font-weight="bold" text-anchor="middle" >DÒ LẠI</text>
+<text x="34" y="108" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#A8A8A8" >Ba đường tới cùng một máy host:</text>
+<text x="34" y="128" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#2B2B2B" font-weight="bold" >LAN Tailscale · LAN cùng Wi-Fi · cáp USB</text>
+<text x="34" y="150" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#A8A8A8" >Qua cáp USB cần adb reverse tcp:8080 tcp:8080</text>
+<line x1="34" y1="168" x2="646" y2="168" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<text x="34" y="194" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#2B2B2B" font-weight="bold" >TRẠNG THÁI</text>
+<line x1="34" y1="201" x2="112" y2="201" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<text x="34" y="226" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#A8A8A8" >○ Đang quét mạng nội bộ và dò máy host...</text>
+<text x="34" y="252" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#A8A8A8" letter-spacing="1" >LAN TAILSCALE</text>
+<rect x="34" y="268" width="612" height="58" rx="3" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<circle cx="60" cy="290" r="4.4" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<text x="80" y="290" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#2B2B2B" font-weight="bold" >Tailscale</text>
+<text x="80" y="310" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#A8A8A8" >100.85.226.49</text>
+<text x="586" y="290" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#A8A8A8" text-anchor="end" >Sẵn sàng</text>
+<circle cx="622" cy="290" r="8" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<circle cx="622" cy="290" r="4" fill="#2B2B2B" />
+<text x="34" y="342" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#A8A8A8" letter-spacing="1" >LAN CÙNG WI-FI</text>
+<rect x="34" y="358" width="612" height="58" rx="3" fill="none" stroke="#6E6E6E" stroke-width="1" />
+<circle cx="60" cy="380" r="4.4" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<text x="80" y="380" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#2B2B2B" font-weight="bold" >Wi-Fi</text>
+<text x="80" y="400" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#A8A8A8" >192.171.8.35</text>
+<text x="586" y="380" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#A8A8A8" text-anchor="end" >Sẵn sàng</text>
+<circle cx="622" cy="380" r="8" fill="none" stroke="#6E6E6E" stroke-width="1" />
+<text x="34" y="432" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#A8A8A8" letter-spacing="1" >QUA CÁP USB</text>
+<rect x="34" y="448" width="612" height="58" rx="3" fill="none" stroke="#6E6E6E" stroke-width="1" />
+<circle cx="60" cy="470" r="4.4" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<text x="80" y="470" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#2B2B2B" font-weight="bold" >USB (adb reverse)</text>
+<text x="80" y="490" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#A8A8A8" >127.0.0.1:8080</text>
+<text x="586" y="470" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#A8A8A8" text-anchor="end" >Chưa kiểm tra</text>
+<circle cx="622" cy="470" r="8" fill="none" stroke="#6E6E6E" stroke-width="1" />
+<text x="34" y="522" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#A8A8A8" letter-spacing="1" >EMULATOR / CLOUD</text>
+<rect x="34" y="538" width="612" height="58" rx="3" fill="none" stroke="#6E6E6E" stroke-width="1" />
+<circle cx="60" cy="560" r="4.4" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<text x="80" y="560" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#2B2B2B" font-weight="bold" >Emulator</text>
+<text x="80" y="580" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#A8A8A8" >10.0.2.2:8080</text>
+<text x="586" y="560" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#A8A8A8" text-anchor="end" >Không phản hồi</text>
+<circle cx="622" cy="560" r="8" fill="none" stroke="#6E6E6E" stroke-width="1" />
+<line x1="34" y1="616" x2="646" y2="616" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<text x="34" y="642" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#2B2B2B" font-weight="bold" >NHẬP ĐỊA CHỈ THỦ CÔNG</text>
+<line x1="34" y1="649" x2="182" y2="649" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<rect x="34" y="664" width="612" height="44" rx="3" fill="none" stroke="#6E6E6E" stroke-width="1" />
+<text x="48" y="692" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#A8A8A8" >http://192.171.8.35:8080</text>
+<rect x="34" y="722" width="300" height="40" rx="3" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<text x="184" y="745.96" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" font-weight="bold" text-anchor="middle" >THỬ KẾT NỐI</text>
+<rect x="346" y="722" width="300" height="40" rx="3" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<text x="496" y="745.96" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" font-weight="bold" text-anchor="middle" >CHỌN</text>
+<rect x="34" y="778" width="612" height="44" rx="22" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<text x="340" y="804.68" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#2B2B2B" font-weight="bold" text-anchor="middle" >DÙNG CHẾ ĐỘ NÀY</text>
+<text x="340" y="848" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#A8A8A8" text-anchor="middle" >Lưu server_url + connection_mode vào SharedPreferences</text>
+</svg>

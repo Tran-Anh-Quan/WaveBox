@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="820" viewBox="0 0 440 820">
+<defs><linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#EC4899"/></linearGradient><linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2A1658"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient><linearGradient id="plyr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3B1D8F"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient></defs>
+<rect x="0" y="0" width="440" height="820" fill="url(#hdr)" />
+<rect x="0.5" y="0.5" width="439" height="819" fill="none" stroke="#372C63" stroke-width="1" />
+<rect x="0" y="0" width="440" height="46" fill="#160F2E" />
+<line x1="0" y1="46" x2="440" y2="46" stroke="#372C63" stroke-width="1" stroke-linecap="round" />
+<text x="16" y="21" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#FFFFFF" font-weight="bold" >SongDetailScreen</text>
+<text x="16" y="37" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6F6590" >services/download_service.dart</text>
+<text x="424" y="15" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" font-weight="bold" text-anchor="end" >9:41</text>
+<rect x="378" y="16" width="2.5" height="3" rx="0.5" fill="#A9A0C9" />
+<rect x="382" y="14" width="2.5" height="5" rx="0.5" fill="#A9A0C9" />
+<rect x="386" y="12" width="2.5" height="7" rx="0.5" fill="#A9A0C9" />
+<rect x="390" y="10" width="2.5" height="9" rx="0.5" fill="#A9A0C9" />
+<rect x="400" y="12" width="16" height="8" rx="1.5" fill="none" stroke="#A9A0C9" stroke-width="1" />
+<rect x="402" y="14" width="10" height="4" fill="#A9A0C9" />
+<text x="16" y="68" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#FFFFFF" font-weight="bold" >Chi tiết bài hát</text>
+<polygon points="404.4,66.8 405.6,63.04 409.28,62.56 412,65.6 414.72,62.56 418.4,63.04 419.6,66.8 412,74.8" fill="none" stroke="#EC4899" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="16" y="84" width="408" height="190" rx="24" fill="url(#brand)" />
+<path d="M 216.4 197.0 L 216.4 153.8 L 243.4 146.6 L 243.4 189.8" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="205.6" cy="197.72" r="10.8" fill="FFFFFF" />
+<circle cx="232.6" cy="190.52" r="10.8" fill="FFFFFF" />
+<rect x="30" y="230" width="46" height="14" rx="7" fill="#0B0718" opacity="0.55" />
+<path d="M 35.7 238.54 A 1.9800000000000002 1.9800000000000002 0 0 1 37.46 235.68 A 2.4200000000000004 2.4200000000000004 0 0 1 42.08 236.34 A 1.848 1.848 0 0 1 41.64 238.54 Z" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="46" y="240.08" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#FFFFFF" >Online</text>
+<rect x="354" y="100" width="56" height="18" rx="9" fill="#0B0718" opacity="0.55" />
+<text x="382" y="113" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#FFFFFF" font-weight="bold" text-anchor="middle" >MP3</text>
+<text x="16" y="300" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#FFFFFF" font-weight="bold" >Nắng Trong Mắt</text>
+<text x="16" y="320" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#A9A0C9" >Sơn Tùng M-TP • Hồng Trần</text>
+<rect x="16" y="334" width="408" height="190" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<text x="32" y="358" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#FFFFFF" font-weight="bold" >Thông tin</text>
+<text x="32" y="382" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#A9A0C9" >Nguồn</text>
+<text x="134" y="382" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#FFFFFF" font-weight="bold" >Trực tuyến — streaming</text>
+<text x="32" y="405" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#A9A0C9" >Nghệ sĩ</text>
+<text x="134" y="405" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#FFFFFF" font-weight="bold" >Sơn Tùng M-TP</text>
+<text x="32" y="428" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#A9A0C9" >Album</text>
+<text x="134" y="428" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#FFFFFF" font-weight="bold" >Hồng Trần - Những Ngày Mưa</text>
+<text x="32" y="451" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#A9A0C9" >Thời lượng</text>
+<text x="134" y="451" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#FFFFFF" font-weight="bold" >03:42</text>
+<text x="32" y="474" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#A9A0C9" >Dung lượng</text>
+<text x="134" y="474" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#FFFFFF" font-weight="bold" >3.7 MB</text>
+<text x="32" y="497" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#A9A0C9" >Trạng thái</text>
+<text x="134" y="497" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#FFFFFF" font-weight="bold" >Chưa tải về máy</text>
+<rect x="16" y="532" width="408" height="118" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<text x="32" y="556" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#FFFFFF" font-weight="bold" >Tệp trên thiết bị</text>
+<text x="32" y="576" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" font-style="italic" >Chỉ hiện với nhạc ngoại tuyến</text>
+<text x="32" y="598" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >Đường dẫn</text>
+<text x="134" y="598" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#FFFFFF" >/storage/emulated/0/Music/…</text>
+<text x="32" y="616" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >Định dạng</text>
+<text x="134" y="616" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#FFFFFF" >MP3</text>
+<text x="32" y="634" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >Dung lượng</text>
+<text x="134" y="634" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#FFFFFF" >3.7 MB</text>
+<rect x="16" y="664" width="408" height="42" rx="21" fill="url(#brand)" />
+<path d="M 158.0 678.2 L 158.0 687.0" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 154.0 683.8 L 158.0 688.2 L 162.0 683.8" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 152.0 689.8 L 164.0 689.8" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="226" y="689" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="FFFFFF" font-weight="bold" text-anchor="middle" >Tải về máy</text>
+<rect x="16" y="718" width="408" height="42" rx="21" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<line x1="152" y1="735.4" x2="164" y2="735.4" stroke="#A9A0C9" stroke-width="1.5" stroke-linecap="round" />
+<path d="M 153.6 735.4 L 154.64 744.6 L 161.36 744.6 L 162.4 735.4" fill="none" stroke="#A9A0C9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 155.76 735.4 L 155.76 733.24 L 160.24 733.24 L 160.24 735.4" fill="none" stroke="#A9A0C9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="226" y="743" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#A9A0C9" font-weight="bold" text-anchor="middle" >Xóa bản tải  (khi đã tải)</text>
+<text x="16" y="782" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" font-style="italic" >Nhãn nút đổi theo trạng thái tải · kèm thông báo giải phóng bộ nhớ</text>
+</svg>

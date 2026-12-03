@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="700" viewBox="0 0 440 700">
+<defs><linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#EC4899"/></linearGradient><linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2A1658"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient><linearGradient id="plyr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3B1D8F"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient></defs>
+<rect x="0" y="0" width="440" height="700" fill="url(#hdr)" />
+<rect x="0.5" y="0.5" width="439" height="699" fill="none" stroke="#372C63" stroke-width="1" />
+<rect x="0" y="0" width="440" height="46" fill="#160F2E" />
+<line x1="0" y1="46" x2="440" y2="46" stroke="#372C63" stroke-width="1" stroke-linecap="round" />
+<text x="16" y="21" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#FFFFFF" font-weight="bold" >VideoScreen</text>
+<text x="16" y="37" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6F6590" >screens/video_screen.dart  ·  mở từ chip “Video MP4”</text>
+<text x="424" y="15" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" font-weight="bold" text-anchor="end" >9:41</text>
+<rect x="378" y="16" width="2.5" height="3" rx="0.5" fill="#A9A0C9" />
+<rect x="382" y="14" width="2.5" height="5" rx="0.5" fill="#A9A0C9" />
+<rect x="386" y="12" width="2.5" height="7" rx="0.5" fill="#A9A0C9" />
+<rect x="390" y="10" width="2.5" height="9" rx="0.5" fill="#A9A0C9" />
+<rect x="400" y="12" width="16" height="8" rx="1.5" fill="none" stroke="#A9A0C9" stroke-width="1" />
+<rect x="402" y="14" width="10" height="4" fill="#A9A0C9" />
+<text x="16" y="68" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#FFFFFF" font-weight="bold" >Video MP4</text>
+<rect x="16" y="88" width="408" height="300" rx="20" fill="#05030E" stroke="#372C63" stroke-width="1" />
+<rect x="197.9" y="204.4" width="44.2" height="31.2" rx="2" fill="none" stroke="#6F6590" stroke-width="1.5" />
+<path d="M 214.8 214.8 L 231.7 220 L 214.8 225.2 Z" fill="#6F6590" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="220" y="288" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6F6590" text-anchor="middle" >Chọn file MP4 từ máy hoặc mở video mẫu online</text>
+<rect x="16" y="404" width="408" height="4" rx="2" fill="#FFFFFF" opacity="0.13" />
+<rect x="16" y="404" width="89.76" height="4" rx="2" fill="#A78BFA" />
+<circle cx="105.76" cy="406" r="7" fill="#A78BFA" />
+<text x="16" y="424" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#FFFFFF" font-weight="bold" >00:42</text>
+<text x="424" y="424" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#FFFFFF" font-weight="bold" text-anchor="end" >03:08</text>
+<path d="M 140.0 461.6 L 129.8 470 L 140.0 478.4 Z" fill="#FFFFFF" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="126.2" y="461.6" width="1.92" height="16.8" fill="#FFFFFF" />
+<circle cx="220" cy="470" r="26" fill="url(#brand)" />
+<path d="M 213.95 461.2 L 228.25 470 L 213.95 478.8 Z" fill="FFFFFF" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 300.0 461.6 L 310.2 470 L 300.0 478.4 Z" fill="#FFFFFF" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="311.88" y="461.6" width="1.92" height="16.8" fill="#FFFFFF" />
+<text x="220" y="514" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" text-anchor="middle" >Nút phát / dừng + thanh tiến trình</text>
+<rect x="16" y="540" width="408" height="40" rx="20" fill="none" stroke="#372C63" stroke-width="1.2" />
+<path d="M 149.65 564.2 L 149.65 556.5 L 154.54999999999998 556.5 L 155.95 558.6 L 161.54999999999998 558.6 L 161.54999999999998 564.2 Z" fill="none" stroke="#A9A0C9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="169.6" y="564" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#A9A0C9" font-weight="bold" >Chọn video MP4 từ máy</text>
+<text x="16" y="604" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" font-style="italic" >Dùng video_player · không đi qua thanh điều hướng</text>
+</svg>

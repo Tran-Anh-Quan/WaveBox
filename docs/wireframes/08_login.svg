@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="780" viewBox="0 0 440 780">
+<defs><linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#EC4899"/></linearGradient><linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2A1658"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient><linearGradient id="plyr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3B1D8F"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient></defs>
+<rect x="0" y="0" width="440" height="780" fill="url(#plyr)" />
+<rect x="0.5" y="0.5" width="439" height="779" fill="none" stroke="#372C63" stroke-width="1" />
+<rect x="0" y="0" width="440" height="46" fill="#160F2E" />
+<line x1="0" y1="46" x2="440" y2="46" stroke="#372C63" stroke-width="1" stroke-linecap="round" />
+<text x="16" y="21" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#FFFFFF" font-weight="bold" >LoginScreen</text>
+<text x="16" y="37" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6F6590" >features/auth/view/login_screen.dart  ·  maxWidth 440 px</text>
+<text x="424" y="15" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" font-weight="bold" text-anchor="end" >9:41</text>
+<rect x="378" y="16" width="2.5" height="3" rx="0.5" fill="#A9A0C9" />
+<rect x="382" y="14" width="2.5" height="5" rx="0.5" fill="#A9A0C9" />
+<rect x="386" y="12" width="2.5" height="7" rx="0.5" fill="#A9A0C9" />
+<rect x="390" y="10" width="2.5" height="9" rx="0.5" fill="#A9A0C9" />
+<rect x="400" y="12" width="16" height="8" rx="1.5" fill="none" stroke="#A9A0C9" stroke-width="1" />
+<rect x="402" y="14" width="10" height="4" fill="#A9A0C9" />
+<path d="M 32.0 62.4 L 24.8 68 L 32.0 73.6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="424" y="72" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#A78BFA" text-anchor="end" >Chưa có tài khoản? Đăng ký</text>
+<rect x="182" y="96" width="76" height="76" rx="24" fill="url(#brand)" />
+<path d="M 218.0 144.0 L 218.0 120.0 L 233.0 116.0 L 233.0 140.0" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="212" cy="144.4" r="6" fill="FFFFFF" />
+<circle cx="227" cy="140.4" r="6" fill="FFFFFF" />
+<text x="220" y="200" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#FFFFFF" font-weight="bold" text-anchor="middle" >Chào mừng trở lại</text>
+<text x="220" y="220" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#A9A0C9" text-anchor="middle" >Đăng nhập để mở khóa nội dung online và đồng bộ dữ liệu</text>
+<rect x="16" y="238" width="408" height="258" rx="24" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="34" y="256" width="372" height="46" rx="16" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<circle cx="54" cy="279" r="5.6" fill="none" stroke="#6F6590" stroke-width="1.4" />
+<circle cx="54" cy="279" r="2.1" fill="none" stroke="#6F6590" stroke-width="1.4" />
+<line x1="59.6" y1="279" x2="59.6" y2="282.15" stroke="#6F6590" stroke-width="1.4" stroke-linecap="round" />
+<text x="72" y="283" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#6F6590" >Email</text>
+<rect x="34" y="314" width="372" height="46" rx="16" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="49.1" y="335.95" width="9.8" height="7.35" rx="1.5" fill="none" stroke="#6F6590" stroke-width="1.4" />
+<path d="M 51.06 335.95 L 51.06 333.15 A 2.94 2.94 0 0 1 56.94 333.15 L 56.94 335.95" fill="none" stroke="#6F6590" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="72" y="341" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#6F6590" >Mật khẩu</text>
+<path d="M 380.6 337.0 Q 386 332.2 391.4 337.0 Q 386 341.8 380.6 337.0 Z" fill="none" stroke="#6F6590" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="386" cy="337" r="1.56" fill="none" stroke="#6F6590" stroke-width="1.5" />
+<rect x="34" y="372" width="372" height="38" rx="12" fill="#F87171" opacity="0.12" />
+<path d="M 48 386.75 L 52.75 394.75 L 43.25 394.75 Z" fill="none" stroke="#F87171" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="48" y1="389.75" x2="48" y2="392.4" stroke="#F87171" stroke-width="1.6" stroke-linecap="round" />
+<circle cx="48" cy="393.6" r="0.45" fill="#F87171" />
+<text x="60" y="394" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#F87171" >Khối thông báo lỗi — nền đỏ nhạt + icon cảnh báo</text>
+<rect x="34" y="422" width="372" height="40" rx="20" fill="url(#brand)" />
+<text x="220" y="447" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="FFFFFF" font-weight="bold" text-anchor="middle" >Đăng nhập</text>
+<rect x="34" y="470" width="372" height="40" rx="20" fill="none" stroke="#372C63" stroke-width="1.2" />
+<text x="172" y="494" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#FFFFFF" font-weight="bold" text-anchor="middle" >G</text>
+<text x="190" y="494" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#A9A0C9" >Tiếp tục với Google</text>
+<text x="220" y="530" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#6F6590" text-anchor="middle" >Chưa chạy backend vẫn dùng được nhạc offline trên máy.</text>
+<rect x="16" y="548" width="408" height="150" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" stroke-dasharray="4 3" />
+<text x="32" y="572" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#FFFFFF" font-weight="bold" >Trạng thái khi gọi API</text>
+<rect x="32" y="584" width="184" height="34" rx="17" fill="#FFFFFF" opacity="0.08" />
+<text x="124" y="605" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6F6590" text-anchor="middle" >Đang xử lý...</text>
+<text x="32" y="638" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >• Nút chính bị vô hiệu hoá khi vm.loading = true</text>
+<text x="32" y="656" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >• Chế độ đăng ký thêm trường “Tên hiển thị”</text>
+<text x="32" y="674" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >• Bấm Google: app gửi idToken, Backend phát hành JWT</text>
+</svg>

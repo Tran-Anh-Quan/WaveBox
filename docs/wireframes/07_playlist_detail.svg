@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="780" viewBox="0 0 440 780">
+<defs><linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#EC4899"/></linearGradient><linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2A1658"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient><linearGradient id="plyr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3B1D8F"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient></defs>
+<rect x="0" y="0" width="440" height="780" fill="url(#hdr)" />
+<rect x="0.5" y="0.5" width="439" height="779" fill="none" stroke="#372C63" stroke-width="1" />
+<rect x="0" y="0" width="440" height="46" fill="#160F2E" />
+<line x1="0" y1="46" x2="440" y2="46" stroke="#372C63" stroke-width="1" stroke-linecap="round" />
+<text x="16" y="21" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#FFFFFF" font-weight="bold" >PlaylistDetailScreen</text>
+<text x="16" y="37" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6F6590" >playlists_screen.dart</text>
+<text x="424" y="15" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" font-weight="bold" text-anchor="end" >9:41</text>
+<rect x="378" y="16" width="2.5" height="3" rx="0.5" fill="#A9A0C9" />
+<rect x="382" y="14" width="2.5" height="5" rx="0.5" fill="#A9A0C9" />
+<rect x="386" y="12" width="2.5" height="7" rx="0.5" fill="#A9A0C9" />
+<rect x="390" y="10" width="2.5" height="9" rx="0.5" fill="#A9A0C9" />
+<rect x="400" y="12" width="16" height="8" rx="1.5" fill="none" stroke="#A9A0C9" stroke-width="1" />
+<rect x="402" y="14" width="10" height="4" fill="#A9A0C9" />
+<text x="16" y="68" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#FFFFFF" font-weight="bold" >Nhạc chill buổi tối</text>
+<path d="M 415.5 63.1 L 409.2 68 L 415.5 72.9" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="88" width="408" height="84" rx="24" fill="url(#brand)" />
+<rect x="32" y="106" width="54" height="54" rx="16" fill="#FFFFFF" opacity="0.2" />
+<line x1="49.9" y1="126.5" x2="62.25" y2="126.5" stroke="FFFFFF" stroke-width="1.5" stroke-linecap="round" />
+<line x1="49.9" y1="133" x2="62.25" y2="133" stroke="FFFFFF" stroke-width="1.5" stroke-linecap="round" />
+<line x1="49.9" y1="139.5" x2="62.25" y2="139.5" stroke="FFFFFF" stroke-width="1.5" stroke-linecap="round" />
+<circle cx="67.06" cy="126.5" r="2.86" fill="FFFFFF" />
+<path d="M 67.06 129.36 L 67.06 139.5 L 64.85 137.16" fill="none" stroke="FFFFFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="100" y="122" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="FFFFFF" font-weight="bold" >Nhạc chill buổi tối</text>
+<text x="100" y="142" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#FFFFFF" opacity="0.85" >24 bài hát</text>
+<path d="M 385.4 120.4 L 401.0 130 L 385.4 139.6 Z" fill="FFFFFF" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="188" width="408" height="60" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<text x="32" y="224" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#FFFFFF" font-weight="bold" >1</text>
+<text x="54" y="214" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#FFFFFF" font-weight="bold" >Nắng Trong Mắt</text>
+<text x="54" y="230" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#A9A0C9" >Sơn Tùng M-TP</text>
+<circle cx="411.9" cy="214.85" r="0.91" fill="#6F6590" />
+<circle cx="411.9" cy="218" r="0.91" fill="#6F6590" />
+<circle cx="411.9" cy="221.15" r="0.91" fill="#6F6590" />
+<circle cx="416.1" cy="214.85" r="0.91" fill="#6F6590" />
+<circle cx="416.1" cy="218" r="0.91" fill="#6F6590" />
+<circle cx="416.1" cy="221.15" r="0.91" fill="#6F6590" />
+<rect x="16" y="254" width="408" height="60" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<text x="32" y="290" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#FFFFFF" font-weight="bold" >2</text>
+<text x="54" y="280" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#FFFFFF" font-weight="bold" >Hai Cô Chính Nhất</text>
+<text x="54" y="296" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#A9A0C9" >Sơn Tùng M-TP</text>
+<circle cx="411.9" cy="280.85" r="0.91" fill="#6F6590" />
+<circle cx="411.9" cy="284" r="0.91" fill="#6F6590" />
+<circle cx="411.9" cy="287.15" r="0.91" fill="#6F6590" />
+<circle cx="416.1" cy="280.85" r="0.91" fill="#6F6590" />
+<circle cx="416.1" cy="284" r="0.91" fill="#6F6590" />
+<circle cx="416.1" cy="287.15" r="0.91" fill="#6F6590" />
+<rect x="16" y="320" width="408" height="60" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<text x="32" y="356" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#FFFFFF" font-weight="bold" >3</text>
+<text x="54" y="346" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#FFFFFF" font-weight="bold" >Đừng Để Ai Của Mình</text>
+<text x="54" y="362" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#A9A0C9" >Đen Vũ</text>
+<circle cx="411.9" cy="346.85" r="0.91" fill="#6F6590" />
+<circle cx="411.9" cy="350" r="0.91" fill="#6F6590" />
+<circle cx="411.9" cy="353.15" r="0.91" fill="#6F6590" />
+<circle cx="416.1" cy="346.85" r="0.91" fill="#6F6590" />
+<circle cx="416.1" cy="350" r="0.91" fill="#6F6590" />
+<circle cx="416.1" cy="353.15" r="0.91" fill="#6F6590" />
+<text x="16" y="396" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" font-style="italic" >Vuốt phải để xoá (Dismissible nền đỏ) · bài đã thêm hiện tick xanh</text>
+<rect x="0" y="412" width="440" height="368" rx="28" fill="#1C1535" />
+<rect x="200" y="420" width="40" height="4" rx="2" fill="#372C63" />
+<text x="16" y="448" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#FFFFFF" font-weight="bold" >Thêm bài vào playlist</text>
+<text x="16" y="466" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" font-style="italic" >DraggableScrollableSheet chiếm 85% chiều cao</text>
+<rect x="16" y="484" width="44" height="44" rx="12" fill="url(#brand)" />
+<path d="M 36.856 511.72 L 36.856 497.992 L 45.436 495.704 L 45.436 509.432" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="33.42" cy="511.95" r="3.43" fill="FFFFFF" />
+<circle cx="42" cy="509.66" r="3.43" fill="FFFFFF" />
+<text x="72" y="503" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#FFFFFF" font-weight="bold" >Nắng Trong Mắt</text>
+<text x="72" y="517" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#A9A0C9" >Sơn Tùng M-TP</text>
+<circle cx="408" cy="506" r="9" fill="#34D399" opacity="0.2" />
+<path d="M 404.7 506 L 407.28 508.7 L 411.72 503.3" fill="none" stroke="#34D399" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="538" width="44" height="44" rx="12" fill="url(#brand)" />
+<path d="M 36.856 565.72 L 36.856 551.992 L 45.436 549.704 L 45.436 563.432" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="33.42" cy="565.95" r="3.43" fill="FFFFFF" />
+<circle cx="42" cy="563.66" r="3.43" fill="FFFFFF" />
+<text x="72" y="557" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#FFFFFF" font-weight="bold" >Hai Cô Chính Nhất</text>
+<text x="72" y="571" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#A9A0C9" >Sơn Tùng M-TP</text>
+<circle cx="408" cy="560" r="9" fill="#34D399" opacity="0.2" />
+<path d="M 404.7 560 L 407.28 562.7 L 411.72 557.3" fill="none" stroke="#34D399" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="592" width="44" height="44" rx="12" fill="url(#brand)" />
+<path d="M 36.856 619.72 L 36.856 605.992 L 45.436 603.704 L 45.436 617.432" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="33.42" cy="619.95" r="3.43" fill="FFFFFF" />
+<circle cx="42" cy="617.66" r="3.43" fill="FFFFFF" />
+<text x="72" y="611" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#FFFFFF" font-weight="bold" >Đừng Để Ai Của Mình</text>
+<text x="72" y="625" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#A9A0C9" >Đen Vũ</text>
+<circle cx="408" cy="614" r="9" fill="none" stroke="#6F6590" stroke-width="1.4" />
+<line x1="404.5" y1="614" x2="411.5" y2="614" stroke="#6F6590" stroke-width="1.9" stroke-linecap="round" />
+<line x1="408" y1="610.5" x2="408" y2="617.5" stroke="#6F6590" stroke-width="1.9" stroke-linecap="round" />
+<rect x="16" y="646" width="44" height="44" rx="12" fill="url(#brand)" />
+<path d="M 36.856 673.72 L 36.856 659.992 L 45.436 657.704 L 45.436 671.432" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="33.42" cy="673.95" r="3.43" fill="FFFFFF" />
+<circle cx="42" cy="671.66" r="3.43" fill="FFFFFF" />
+<text x="72" y="665" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#FFFFFF" font-weight="bold" >Có Đôi Khi Nghe Quen</text>
+<text x="72" y="679" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#A9A0C9" >Trịnh Công Sơn</text>
+<circle cx="408" cy="668" r="9" fill="none" stroke="#6F6590" stroke-width="1.4" />
+<line x1="404.5" y1="668" x2="411.5" y2="668" stroke="#6F6590" stroke-width="1.9" stroke-linecap="round" />
+<line x1="408" y1="664.5" x2="408" y2="671.5" stroke="#6F6590" stroke-width="1.9" stroke-linecap="round" />
+<rect x="16" y="700" width="44" height="44" rx="12" fill="url(#brand)" />
+<path d="M 36.856 727.72 L 36.856 713.992 L 45.436 711.704 L 45.436 725.432" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="33.42" cy="727.95" r="3.43" fill="FFFFFF" />
+<circle cx="42" cy="725.66" r="3.43" fill="FFFFFF" />
+<text x="72" y="719" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#FFFFFF" font-weight="bold" >Em Là Sóng</text>
+<text x="72" y="733" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#A9A0C9" >Trịnh Công Sơn</text>
+<circle cx="408" cy="722" r="9" fill="none" stroke="#6F6590" stroke-width="1.4" />
+<line x1="404.5" y1="722" x2="411.5" y2="722" stroke="#6F6590" stroke-width="1.9" stroke-linecap="round" />
+<line x1="408" y1="718.5" x2="408" y2="725.5" stroke="#6F6590" stroke-width="1.9" stroke-linecap="round" />
+<rect x="322" y="748" width="102" height="34" rx="17" fill="#7C3AED" />
+<line x1="339.1" y1="765" x2="348.9" y2="765" stroke="FFFFFF" stroke-width="1.9" stroke-linecap="round" />
+<line x1="344" y1="760.1" x2="344" y2="769.9" stroke="FFFFFF" stroke-width="1.9" stroke-linecap="round" />
+<text x="360" y="769" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="FFFFFF" font-weight="bold" >Thêm bài</text>
+</svg>

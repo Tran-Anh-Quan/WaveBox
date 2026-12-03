@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="800" viewBox="0 0 440 800">
+<defs><linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#EC4899"/></linearGradient><linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2A1658"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient><linearGradient id="plyr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3B1D8F"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient></defs>
+<rect x="0" y="0" width="440" height="800" fill="url(#hdr)" />
+<rect x="0.5" y="0.5" width="439" height="799" fill="none" stroke="#372C63" stroke-width="1" />
+<rect x="0" y="0" width="440" height="46" fill="#160F2E" />
+<line x1="0" y1="46" x2="440" y2="46" stroke="#372C63" stroke-width="1" stroke-linecap="round" />
+<text x="16" y="21" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#FFFFFF" font-weight="bold" >PlaylistCoverScreen</text>
+<text x="16" y="37" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6F6590" >screens/playlists_screen.dart  ·  lưu vào playlists.coverUrl</text>
+<text x="424" y="15" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" font-weight="bold" text-anchor="end" >9:41</text>
+<rect x="378" y="16" width="2.5" height="3" rx="0.5" fill="#A9A0C9" />
+<rect x="382" y="14" width="2.5" height="5" rx="0.5" fill="#A9A0C9" />
+<rect x="386" y="12" width="2.5" height="7" rx="0.5" fill="#A9A0C9" />
+<rect x="390" y="10" width="2.5" height="9" rx="0.5" fill="#A9A0C9" />
+<rect x="400" y="12" width="16" height="8" rx="1.5" fill="none" stroke="#A9A0C9" stroke-width="1" />
+<rect x="402" y="14" width="10" height="4" fill="#A9A0C9" />
+<text x="16" y="68" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#FFFFFF" font-weight="bold" >Ảnh bìa playlist</text>
+<line x1="406.4" y1="62.4" x2="417.6" y2="73.6" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" />
+<line x1="417.6" y1="62.4" x2="406.4" y2="73.6" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" />
+<rect x="16" y="86" width="408" height="236" rx="20" fill="#05030E" stroke="#372C63" stroke-width="1" />
+<rect x="26" y="96" width="388" height="216" fill="none" stroke="#372C63" stroke-width="1" stroke-dasharray="4 3" />
+<text x="220" y="168" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#6F6590" text-anchor="middle" >Khung ảnh 1:1</text>
+<text x="220" y="186" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#6F6590" text-anchor="middle" >ảnh sẽ được cắt và bo góc 16</text>
+<rect x="16" y="336" width="408" height="118" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<text x="32" y="362" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#FFFFFF" font-weight="bold" >Nguồn ảnh</text>
+<rect x="28" y="374" width="384" height="24" rx="8" fill="#7C3AED" opacity="0.16" />
+<circle cx="42" cy="386" r="6" fill="none" stroke="#6F6590" stroke-width="1.2" />
+<circle cx="42" cy="386" r="3" fill="#A78BFA" />
+<circle cx="60" cy="386" r="4.68" fill="none" stroke="#A78BFA" stroke-width="1.5" />
+<circle cx="60" cy="386" r="1.32" fill="#A78BFA" />
+<text x="74" y="390" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#FFFFFF" font-weight="bold" >Chụp từ thư viện</text>
+<circle cx="42" cy="412" r="6" fill="none" stroke="#6F6590" stroke-width="1.2" />
+<path d="M 59.4 415.0 L 59.4 407.8 L 63.9 406.6 L 63.9 413.8" fill="none" stroke="#A9A0C9" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="57.6" cy="415.12" r="1.8" fill="#A9A0C9" />
+<circle cx="62.1" cy="413.92" r="1.8" fill="#A9A0C9" />
+<text x="74" y="416" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#A9A0C9" >Tự động từ 4 bài đầu</text>
+<circle cx="42" cy="438" r="6" fill="none" stroke="#6F6590" stroke-width="1.2" />
+<path d="M 54.9 441.6 L 54.9 435.0 L 59.1 435.0 L 60.3 436.8 L 65.1 436.8 L 65.1 441.6 Z" fill="none" stroke="#A9A0C9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="74" y="442" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#A9A0C9" >Dùng màu thương hiệu</text>
+<text x="16" y="468" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" font-style="italic" >Khi không có coverUrl, ứng dụng ghép tự động từ artwork 4 bài đầu</text>
+<rect x="16" y="482" width="408" height="132" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<text x="32" y="508" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#FFFFFF" font-weight="bold" >Chỉnh sửa</text>
+<rect x="32" y="520" width="87" height="52" rx="12" fill="#FFFFFF" opacity="0.06" />
+<path d="M 69.9 547.2 L 71.1 543.6 L 79.1 535.6 L 81.9 538.4 L 73.9 546.4 Z" fill="none" stroke="#A9A0C9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="75.5" y="564" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" text-anchor="middle" >Cắt ảnh</text>
+<rect x="131" y="520" width="87" height="52" rx="12" fill="#FFFFFF" opacity="0.06" />
+<polyline points="178.2,537.59 179.02,538.43 179.65,539.41 180.06,540.51 180.25,541.67 180.2,542.83 179.91,543.97 179.4,545.02 178.69,545.95 177.8,546.72 176.78,547.29 175.66,547.64 174.5,547.76 173.34,547.64 172.22,547.29 171.2,546.72 170.31,545.95 169.6,545.02 169.09,543.97 168.8,542.83 168.75,541.67 168.94,540.51 169.35,539.41 169.98,538.43 170.8,537.59" fill="none" stroke="#A9A0C9" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M 174.84245663179445 535.5075840076346 L 178.20245663179446 537.5875840076346 L 179.32245663179447 541.2675840076346" fill="none" stroke="#A9A0C9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="174.5" y="564" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" text-anchor="middle" >Xoay</text>
+<rect x="230" y="520" width="87" height="52" rx="12" fill="#FFFFFF" opacity="0.06" />
+<circle cx="273.5" cy="542" r="6.24" fill="none" stroke="#A9A0C9" stroke-width="1.5" />
+<circle cx="273.5" cy="542" r="1.76" fill="#A9A0C9" />
+<text x="273.5" y="564" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" text-anchor="middle" >Áp dụng bộ lọc</text>
+<rect x="329" y="520" width="87" height="52" rx="12" fill="#FFFFFF" opacity="0.06" />
+<path d="M 372.5 535.2 L 372.5 544.0" fill="none" stroke="#A9A0C9" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 368.5 540.8 L 372.5 545.2 L 376.5 540.8" fill="none" stroke="#A9A0C9" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 366.5 546.8 L 378.5 546.8" fill="none" stroke="#A9A0C9" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="372.5" y="564" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" text-anchor="middle" >Lưu ảnh</text>
+<rect x="16" y="630" width="408" height="4" rx="2" fill="#FFFFFF" opacity="0.13" />
+<rect x="16" y="630" width="183.6" height="4" rx="2" fill="#A78BFA" />
+<circle cx="199.6" cy="632" r="7" fill="#A78BFA" />
+<text x="16" y="652" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >Độ phóng 45%</text>
+<rect x="16" y="674" width="408" height="42" rx="21" fill="url(#brand)" />
+<rect x="154.75" y="691.15" width="13.3" height="9.8" rx="2" fill="none" stroke="FFFFFF" stroke-width="1.4" />
+<path d="M 158.25 691.15 L 160.0 688.35 L 163.15 688.35 L 164.9 691.15" fill="none" stroke="FFFFFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="161.4" cy="696.05" r="3.15" fill="none" stroke="FFFFFF" stroke-width="1.4" />
+<text x="175.4" y="699" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="FFFFFF" font-weight="bold" >Chụp và lưu ảnh bìa</text>
+<text x="16" y="736" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" font-style="italic" >Lưu coverUrl cục bộ trước → ghi vào hàng đợi pending_sync</text>
+<rect x="16" y="748" width="408" height="38" rx="12" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<path d="M 42.9 765.25 A 5.04 5.04 0 0 0 33.8 764.55" fill="none" stroke="#6F6590" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 33.1 768.75 A 5.04 5.04 0 0 0 42.2 769.45" fill="none" stroke="#6F6590" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 41.15 761.75 L 43.25 765.25 L 39.4 765.95" fill="none" stroke="#6F6590" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 34.85 772.25 L 32.75 768.75 L 36.6 768.05" fill="none" stroke="#6F6590" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="56" y="771" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#6F6590" >Đồng bộ ảnh bìa lên cloud (PUT /api/playlists/{id})</text>
+</svg>

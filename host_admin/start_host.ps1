@@ -11,7 +11,9 @@
 param(
     [switch]$NoBrowser,
     [int]$GuiPort = 8899,
-    [switch]$Restart
+    [switch]$Restart,
+    [switch]$Offline,
+    [switch]$Usb
 )
 
 $ErrorActionPreference = "Stop"
@@ -59,7 +61,30 @@ if ($pg -and $pg.Status -ne "Running") {
     Start-Sleep -Seconds 3
 }
 if ($pg) { Ok "  PostgreSQL: $($pg.Name) -> $($pg.Status)" }
-else { Warn "  Khong tim thay service PostgreSQL (bo qua)" }
+else {
+    # Fallback: cluster PostgreSQL chay thu cong trong .pgdata (khong cai
+    # dich vu Windows). Tu bat bang pg_ctl neu chua chay.
+    $pgLocalBin = Join-Path $Root ".pgtools\pgsql\bin"
+    $pgLocalData = Join-Path $Root ".pgdata"
+    if ((Test-Path $pgLocalBin) -and (Test-Path $pgLocalData)) {
+        $ready = Test-NetConnection -ComputerName 127.0.0.1 -Port 5432 -WarningAction SilentlyContinue
+        if ($ready.TcpTestSucceeded) {
+            Ok "  PostgreSQL local (.pgdata): dang chay tren 5432"
+        } else {
+            Say "  Bat PostgreSQL local (.pgdata) ..."
+            & (Join-Path $pgLocalBin "pg_ctl.exe") -D $pgLocalData `
+                -l (Join-Path $pgLocalData "server.log") `
+                -o "-p 5432 -h 127.0.0.1" start | Out-Null
+            Start-Sleep -Seconds 3
+            $ready = Test-NetConnection -ComputerName 127.0.0.1 -Port 5432 -WarningAction SilentlyContinue
+            if ($ready.TcpTestSucceeded) { Ok "  PostgreSQL local (.pgdata): san sang" }
+            else { Warn "  PostgreSQL local KHONG len. Xem .pgdata\server.log" }
+        }
+    } else {
+        Warn "  Khong tim thay service PostgreSQL va khong co cluster local (.pgdata)."
+        Warn "  Cai PostgreSQL 17 hoac chay backend tren may khac / dung API cloud."
+    }
+}
 
 # --------------------------------------------------- 3. Tim ffmpeg (ALAC)
 function Find-Ffmpeg {
@@ -79,6 +104,18 @@ function Find-Ffmpeg {
 
 # ------------------------------------------------------------ 4. Backend :8080
 Say "[2/3] Bat backend Spring Boot (8080) ..."
+
+# .env bat buoc: thieu no thi backend fail ngay voi
+# "Could not resolve placeholder 'JWT_SECRET' / 'DB_PASSWORD'".
+$envFile = Join-Path $BackendDir ".env"
+if (Test-Path $envFile) {
+    Ok "  .env: $envFile"
+} else {
+    Warn "  THIEU backend\.env -> backend se khong khoi dong."
+    Warn "  Tao file .env tu backend\.env.example (can DB_URL, DB_USERNAME,"
+    Warn "  DB_PASSWORD, JWT_SECRET >= 32 byte). Xem HUONG_DAN_CHAY_WAVEBOX_CHO_NHOM.md"
+}
+
 $ffmpeg = Find-Ffmpeg
 if ($ffmpeg) {
     $env:WAVEBOX_FFMPEG = $ffmpeg
@@ -90,10 +127,23 @@ if ($ffmpeg) {
 
 $log = Join-Path $BackendDir "run.log"
 $err = Join-Path $BackendDir "run.err"
+
+# Maven chay online theo mac dinh: backend can parent POM spring-boot-starter-parent
+# va cac dependency (mp3agic, AWS SDK S3) chua co san trong ~/.m2. Neu bat -o
+# (offline) thi Maven khong tai duoc gi va backend fail ngay voi
+# "Non-resolvable parent POM" -> GUI bao "Failed to fetch" khi goi API.
+# Dung -Offline chi khi da tai dependency truoc do va khong co mang.
+$mvnArgs = @()
+if ($Offline) {
+    $mvnArgs += "-o"
+    Warn "  Che do offline (-o): backend se fail neu ~/.m2 thieu dependency."
+}
+$mvnArgs += "spring-boot:run"
+
 Push-Location $BackendDir
 try {
     $p = Start-Process -FilePath "mvn.cmd" `
-        -ArgumentList "-o", "spring-boot:run" `
+        -ArgumentList $mvnArgs `
         -WorkingDirectory $BackendDir `
         -RedirectStandardOutput $log -RedirectStandardError $err `
         -WindowStyle Hidden -PassThru
@@ -128,6 +178,9 @@ $gp = Start-Process -FilePath $py -ArgumentList $gargs -WorkingDirectory $PSScri
 Ok "  GUI PID $($gp.Id)"
 
 # ---------------------------------------------------------- 6. Dia chi Tailscale
+# Tailscale cap IP trong dai 100.64.0.0/10. Interface "Tailscale" tren Windows
+# co the chi co dia chi link-local 169.254.x.x (APIPA) khi Tailscale chua
+# ket noi -> dia chi do khong dung duoc de goi tu dien thoai, nen bo qua.
 $ts = Get-ChildItem "C:\Program Files\Tailscale", "$env:LOCALAPPDATA\Tailscale" `
         -Filter tailscale.exe -ErrorAction SilentlyContinue | Select-Object -First 1
 $tsIp = $null
@@ -140,8 +193,52 @@ if ($ts) {
 }
 if (-not $tsIp) {
     $tsIp = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-        Where-Object { $_.InterfaceAlias -match "Tailscale" } |
+        Where-Object {
+            $_.InterfaceAlias -match "Tailscale" -and
+            $_.IPAddress -notlike "169.254.*" -and $_.IPAddress -notlike "127.*"
+        } |
         Select-Object -ExpandProperty IPAddress -First 1
+}
+if (-not $tsIp) {
+    Warn "  Tailscale chua ket noi -> khong co dia chi LAN Tailscale."
+}
+
+# ---------------------------------------------------------- 6b. Dia chi LAN Wi-Fi
+# IP private (192.168.x.x / 10.x.x.x / 172.16-31.x.x) cua may host.
+# Dien thoai cung mang Wi-Fi voi may host se dung duoc dia chi nay.
+$lanIp = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+    Where-Object {
+        $_.InterfaceAlias -notmatch "Loopback|Tailscale|WSL|vEthernet|VMware|VirtualBox|Hyper-V|Docker" -and
+        $_.IPAddress -notlike "127.*" -and $_.IPAddress -notlike "169.254.*"
+    } |
+    Select-Object -ExpandProperty IPAddress -First 1
+
+# ------------------------------------------------------- 6c. adb reverse (USB)
+# Khi dien thoai cam cap USB vao may host, chay "adb reverse" de app tren
+# dien thoai goi duoc http://127.0.0.1:8080 (che do "Qua cap USB" trong app).
+if ($Usb) {
+    $adb = (Get-Command adb -ErrorAction SilentlyContinue).Source
+    if (-not $adb) {
+        $adb = Get-ChildItem "$env:LOCALAPPDATA\Android\Sdk\platform-tools", "C:\platform-tools" `
+                -Filter adb.exe -ErrorAction SilentlyContinue | Select-Object -First 1 |
+                Select-Object -ExpandProperty FullName
+    }
+    if ($adb) {
+        try {
+            $devices = & $adb devices | Select-Object -Skip 1 | Where-Object { $_ -match "\tdevice$" }
+            if ($devices) {
+                & $adb reverse "tcp:8080" "tcp:8080" | Out-Null
+                & $adb reverse "tcp:$GuiPort" "tcp:$GuiPort" | Out-Null
+                Ok "  adb reverse: da mo 8080 va $GuiPort cho $($devices.Count) thiet bi"
+            } else {
+                Warn "  adb: khong tim thay dien thoai nao da cam (bat USB debugging truoc)."
+            }
+        } catch {
+            Warn "  adb reverse that bai: $($_.Exception.Message)"
+        }
+    } else {
+        Warn "  Khong tim thay adb -> che do cap USB khong dung duoc."
+    }
 }
 
 Write-Host ""
@@ -151,10 +248,18 @@ Write-Host ("=" * 62) -ForegroundColor Cyan
 Write-Host "  GUI tren may host : http://127.0.0.1:$GuiPort" -ForegroundColor White
 Write-Host "  Backend API       : http://127.0.0.1:8080" -ForegroundColor White
 if ($tsIp) {
-    Write-Host "  Tu dien thoai     : http://${tsIp}:$GuiPort" -ForegroundColor Yellow
-    Write-Host "  (GUI tu dong tro toi API ${tsIp}:8080)" -ForegroundColor DarkGray
+    Write-Host "  LAN Tailscale     : http://${tsIp}:8080" -ForegroundColor Yellow
+    Write-Host "  (GUI tren may host : http://${tsIp}:$GuiPort)" -ForegroundColor DarkGray
+}
+if ($lanIp) {
+    Write-Host "  LAN cung Wi-Fi    : http://${lanIp}:8080" -ForegroundColor Yellow
+}
+if ($Usb) {
+    Write-Host "  Qua cap USB       : http://127.0.0.1:8080" -ForegroundColor Yellow
+    Write-Host "  (can 'adb reverse tcp:8080 tcp:8080')" -ForegroundColor DarkGray
 }
 Write-Host ("=" * 62) -ForegroundColor Cyan
 Write-Host "  Tai khoan GUI : admin@wavebox.com / admin123" -ForegroundColor DarkGray
-Write-Host "  App tren dien thoai: doi Server thanh http://${tsIp}:8080" -ForegroundColor DarkGray
+Write-Host "  App tren dien thoai: Ca nhan > Che do ket noi may host" -ForegroundColor DarkGray
+Write-Host "  -> chon LAN Tailscale / LAN cung Wi-Fi / Qua cap USB" -ForegroundColor DarkGray
 Write-Host ""

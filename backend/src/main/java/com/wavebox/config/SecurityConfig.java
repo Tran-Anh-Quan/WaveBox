@@ -51,7 +51,10 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/auth/google",
                                 "/api/songs/**",
-                                "/api/health"
+                                "/api/health",
+                                // Danh sach IP cua may host: app can goi duoc ca khi
+                                // chua dang nhap de chon che do ket noi (LAN/USB).
+                                "/api/network/interfaces"
                         ).permitAll()
                         .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
                         .anyRequest().authenticated()

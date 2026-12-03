@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="940" viewBox="0 0 440 940">
+<defs><linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#EC4899"/></linearGradient><linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2A1658"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient><linearGradient id="plyr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3B1D8F"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient></defs>
+<rect x="0" y="0" width="440" height="940" fill="url(#hdr)" />
+<rect x="0.5" y="0.5" width="439" height="939" fill="none" stroke="#372C63" stroke-width="1" />
+<rect x="0" y="0" width="440" height="46" fill="#160F2E" />
+<line x1="0" y1="46" x2="440" y2="46" stroke="#372C63" stroke-width="1" stroke-linecap="round" />
+<text x="16" y="21" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#FFFFFF" font-weight="bold" >HomeScreen</text>
+<text x="16" y="37" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6F6590" >main.dart → _libraryTab()  ·  NavigationBar index 1</text>
+<text x="424" y="15" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" font-weight="bold" text-anchor="end" >9:41</text>
+<rect x="378" y="16" width="2.5" height="3" rx="0.5" fill="#A9A0C9" />
+<rect x="382" y="14" width="2.5" height="5" rx="0.5" fill="#A9A0C9" />
+<rect x="386" y="12" width="2.5" height="7" rx="0.5" fill="#A9A0C9" />
+<rect x="390" y="10" width="2.5" height="9" rx="0.5" fill="#A9A0C9" />
+<rect x="400" y="12" width="16" height="8" rx="1.5" fill="none" stroke="#A9A0C9" stroke-width="1" />
+<rect x="402" y="14" width="10" height="4" fill="#A9A0C9" />
+<rect x="0" y="48" width="440" height="48" fill="#120D26" />
+<line x1="0" y1="95" x2="440" y2="95" stroke="#372C63" stroke-width="1" stroke-linecap="round" />
+<line x1="16" y1="95" x2="100.2" y2="95" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+<text x="58.1" y="76" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#FFFFFF" font-weight="bold" text-anchor="middle" >Bài hát máy</text>
+<text x="140.8" y="76" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#6F6590" text-anchor="middle" >Đã tải</text>
+<text x="211.1" y="76" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#6F6590" text-anchor="middle" >Nghệ sĩ</text>
+<text x="278.3" y="76" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#6F6590" text-anchor="middle" >Album</text>
+<text x="16" y="108" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" font-style="italic" >4 tab ngang · nguồn: songs_cache + bảng downloads</text>
+<rect x="16" y="118" width="408" height="74" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="26" y="130" width="50" height="50" rx="14" fill="url(#brand)" />
+<path d="M 49.7 161.5 L 49.7 145.9 L 59.45 143.3 L 59.45 158.9" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="45.8" cy="161.76" r="3.9" fill="FFFFFF" />
+<circle cx="55.55" cy="159.16" r="3.9" fill="FFFFFF" />
+<rect x="30" y="164" width="18" height="13" rx="6" fill="#0B0718" />
+<text x="39" y="174" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#FFFFFF" font-weight="bold" text-anchor="middle" >1</text>
+<text x="86" y="140" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#FFFFFF" font-weight="bold" >Nắng Trong Mắt</text>
+<text x="86" y="156" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >Sơn Tùng M-TP • Hồng Trần</text>
+<rect x="86" y="164" width="46" height="14" rx="7" fill="#0B0718" opacity="0.55" />
+<rect x="93" y="167.6" width="4" height="6.8" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.5" />
+<line x1="94.52" y1="173.48" x2="95.48" y2="173.48" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" />
+<text x="102" y="174.08" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#FFFFFF" >Máy</text>
+<polygon points="371.35,153.95 372.4,150.66 375.62,150.24 378,152.9 380.38,150.24 383.6,150.66 384.65,153.95 378,160.95" fill="none" stroke="#EC4899" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="404" cy="150.8" r="1.12" fill="#6F6590" />
+<circle cx="404" cy="155" r="1.12" fill="#6F6590" />
+<circle cx="404" cy="159.2" r="1.12" fill="#6F6590" />
+<rect x="16" y="198" width="408" height="74" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="26" y="210" width="50" height="50" rx="14" fill="url(#brand)" />
+<path d="M 49.7 241.5 L 49.7 225.9 L 59.45 223.3 L 59.45 238.9" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="45.8" cy="241.76" r="3.9" fill="FFFFFF" />
+<circle cx="55.55" cy="239.16" r="3.9" fill="FFFFFF" />
+<rect x="30" y="244" width="18" height="13" rx="6" fill="#0B0718" />
+<text x="39" y="254" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#FFFFFF" font-weight="bold" text-anchor="middle" >2</text>
+<text x="86" y="220" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#FFFFFF" font-weight="bold" >Hai Cô Chính Nhất</text>
+<text x="86" y="236" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >Sơn Tùng M-TP • Hồng Trần</text>
+<rect x="86" y="244" width="46" height="14" rx="7" fill="#0B0718" opacity="0.55" />
+<rect x="93" y="247.6" width="4" height="6.8" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.5" />
+<line x1="94.52" y1="253.48" x2="95.48" y2="253.48" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" />
+<text x="102" y="254.08" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#FFFFFF" >Máy</text>
+<polygon points="371.35,233.95 372.4,230.66 375.62,230.24 378,232.9 380.38,230.24 383.6,230.66 384.65,233.95 378,240.95" fill="none" stroke="#6F6590" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="404" cy="230.8" r="1.12" fill="#6F6590" />
+<circle cx="404" cy="235" r="1.12" fill="#6F6590" />
+<circle cx="404" cy="239.2" r="1.12" fill="#6F6590" />
+<rect x="16" y="278" width="408" height="74" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="26" y="290" width="50" height="50" rx="14" fill="url(#brand)" />
+<path d="M 49.7 321.5 L 49.7 305.9 L 59.45 303.3 L 59.45 318.9" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="45.8" cy="321.76" r="3.9" fill="FFFFFF" />
+<circle cx="55.55" cy="319.16" r="3.9" fill="FFFFFF" />
+<rect x="30" y="324" width="18" height="13" rx="6" fill="#0B0718" />
+<text x="39" y="334" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#FFFFFF" font-weight="bold" text-anchor="middle" >3</text>
+<text x="86" y="300" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#FFFFFF" font-weight="bold" >Đừng Để Ai Của Mình</text>
+<text x="86" y="316" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >Đen Vũ • Đen Vũ</text>
+<rect x="86" y="324" width="46" height="14" rx="7" fill="#0B0718" opacity="0.55" />
+<rect x="93" y="327.6" width="4" height="6.8" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.5" />
+<line x1="94.52" y1="333.48" x2="95.48" y2="333.48" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" />
+<text x="102" y="334.08" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#FFFFFF" >Máy</text>
+<polygon points="371.35,313.95 372.4,310.66 375.62,310.24 378,312.9 380.38,310.24 383.6,310.66 384.65,313.95 378,320.95" fill="none" stroke="#6F6590" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="404" cy="310.8" r="1.12" fill="#6F6590" />
+<circle cx="404" cy="315" r="1.12" fill="#6F6590" />
+<circle cx="404" cy="319.2" r="1.12" fill="#6F6590" />
+<rect x="16" y="358" width="408" height="74" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="26" y="370" width="50" height="50" rx="14" fill="url(#brand)" />
+<path d="M 49.7 401.5 L 49.7 385.9 L 59.45 383.3 L 59.45 398.9" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="45.8" cy="401.76" r="3.9" fill="FFFFFF" />
+<circle cx="55.55" cy="399.16" r="3.9" fill="FFFFFF" />
+<rect x="30" y="404" width="18" height="13" rx="6" fill="#0B0718" />
+<text x="39" y="414" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#FFFFFF" font-weight="bold" text-anchor="middle" >4</text>
+<text x="86" y="380" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#FFFFFF" font-weight="bold" >Có Đôi Khi Nghe Quen</text>
+<text x="86" y="396" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >Trịnh Công Sơn • Những Ngày Mưa</text>
+<rect x="86" y="404" width="46" height="14" rx="7" fill="#0B0718" opacity="0.55" />
+<rect x="93" y="407.6" width="4" height="6.8" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.5" />
+<line x1="94.52" y1="413.48" x2="95.48" y2="413.48" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" />
+<text x="102" y="414.08" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#FFFFFF" >Máy</text>
+<polygon points="371.35,393.95 372.4,390.66 375.62,390.24 378,392.9 380.38,390.24 383.6,390.66 384.65,393.95 378,400.95" fill="none" stroke="#6F6590" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="404" cy="390.8" r="1.12" fill="#6F6590" />
+<circle cx="404" cy="395" r="1.12" fill="#6F6590" />
+<circle cx="404" cy="399.2" r="1.12" fill="#6F6590" />
+<rect x="308" y="452" width="116" height="34" rx="17" fill="#7C3AED" />
+<path d="M 326.05 473.2 L 326.05 465.5 L 330.95 465.5 L 332.35 467.6 L 337.95 467.6 L 337.95 473.2 Z" fill="none" stroke="FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="350" y="473" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="FFFFFF" font-weight="bold" >Chọn file</text>
+<text x="16" y="466" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" font-style="italic" >FAB mở rộng — file_picker: mp3 / flac / wav / m4a / ogg</text>
+<text x="16" y="514" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#FFFFFF" font-weight="bold" >Tab “Nghệ sĩ” / “Album”</text>
+<text x="16" y="530" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >Gom nhóm theo artist / album, dùng MenuCard</text>
+<rect x="16" y="540" width="408" height="64" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="28" y="550" width="44" height="44" rx="13" fill="#7C3AED" opacity="0.14" />
+<rect x="47.48" y="564.35" width="5.04" height="8.55" rx="2.52" fill="none" stroke="#A78BFA" stroke-width="1.5" />
+<path d="M 45.05 571.55 A 4.95 4.95 0 0 0 54.95 571.55" fill="none" stroke="#A78BFA" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="50" y1="576.5" x2="50" y2="579.65" stroke="#A78BFA" stroke-width="1.4" stroke-linecap="round" />
+<text x="84" y="569" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#FFFFFF" font-weight="bold" >Sơn Tùng M-TP</text>
+<text x="84" y="584" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >12 bài</text>
+<path d="M 399.9 568.15 L 404.1 572.0 L 399.9 575.85" fill="none" stroke="#6F6590" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="610" width="408" height="64" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="28" y="620" width="44" height="44" rx="13" fill="#7C3AED" opacity="0.14" />
+<rect x="47.48" y="634.35" width="5.04" height="8.55" rx="2.52" fill="none" stroke="#A78BFA" stroke-width="1.5" />
+<path d="M 45.05 641.55 A 4.95 4.95 0 0 0 54.95 641.55" fill="none" stroke="#A78BFA" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="50" y1="646.5" x2="50" y2="649.65" stroke="#A78BFA" stroke-width="1.4" stroke-linecap="round" />
+<text x="84" y="639" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#FFFFFF" font-weight="bold" >Đen Vũ</text>
+<text x="84" y="654" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >8 bài</text>
+<path d="M 399.9 638.15 L 404.1 642.0 L 399.9 645.85" fill="none" stroke="#6F6590" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="680" width="408" height="64" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="28" y="690" width="44" height="44" rx="13" fill="#7C3AED" opacity="0.14" />
+<circle cx="50" cy="712" r="7.02" fill="none" stroke="#A78BFA" stroke-width="1.5" />
+<circle cx="50" cy="712" r="1.98" fill="#A78BFA" />
+<text x="84" y="709" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#FFFFFF" font-weight="bold" >Hồng Trần</text>
+<text x="84" y="724" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >6 bài</text>
+<path d="M 399.9 708.15 L 404.1 712.0 L 399.9 715.85" fill="none" stroke="#6F6590" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="750" width="408" height="64" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="28" y="760" width="44" height="44" rx="13" fill="#7C3AED" opacity="0.14" />
+<circle cx="50" cy="782" r="7.02" fill="none" stroke="#A78BFA" stroke-width="1.5" />
+<circle cx="50" cy="782" r="1.98" fill="#A78BFA" />
+<text x="84" y="779" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#FFFFFF" font-weight="bold" >Những Ngày Mưa</text>
+<text x="84" y="794" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >4 bài</text>
+<path d="M 399.9 778.15 L 404.1 782.0 L 399.9 785.85" fill="none" stroke="#6F6590" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="12" y="796" width="416" height="66" rx="20" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="22" y="805" width="48" height="48" rx="14" fill="url(#brand)" />
+<path d="M 44.752 835.24 L 44.752 820.264 L 54.112 817.768 L 54.112 832.744" fill="none" stroke="FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="41.01" cy="835.49" r="3.74" fill="FFFFFF" />
+<circle cx="50.37" cy="832.99" r="3.74" fill="FFFFFF" />
+<text x="80" y="822" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#FFFFFF" font-weight="bold" >Nắng Trong Mắt</text>
+<text x="80" y="838" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >Sơn Tùng M-TP</text>
+<rect x="290" y="827" width="46" height="14" rx="7" fill="#0B0718" opacity="0.55" />
+<path d="M 295.7 835.54 A 1.9800000000000002 1.9800000000000002 0 0 1 297.46 832.68 A 2.4200000000000004 2.4200000000000004 0 0 1 302.08 833.34 A 1.848 1.848 0 0 1 301.64 835.54 Z" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="306" y="837.08" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#FFFFFF" >Online</text>
+<circle cx="368" cy="829" r="15" fill="url(#brand)" />
+<path d="M 364.15 823.4 L 373.25 829 L 364.15 834.6 Z" fill="FFFFFF" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 396.5 824.1 L 402.45 829 L 396.5 833.9 Z" fill="#A9A0C9" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="403.43" y="824.1" width="1.12" height="9.8" fill="#A9A0C9" />
+<rect x="12" y="859" width="158.08" height="3" rx="1.5" fill="url(#brand)" />
+<rect x="170.08" y="859" width="257.92" height="3" fill="#FFFFFF" opacity="0.08" />
+<rect x="0" y="876" width="440" height="64" fill="#140F28" />
+<line x1="0" y1="876" x2="440" y2="876" stroke="#372C63" stroke-width="1" stroke-linecap="round" />
+<path d="M 46.5 897.85 L 55.0 891.05 L 63.5 897.85 M 48.88 896.575 L 48.88 903.375 L 61.12 903.375 L 61.12 896.575" fill="none" stroke="#6F6590" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="55" y="926" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#6F6590" text-anchor="middle" >Khám phá</text>
+<rect x="135" y="882" width="60" height="30" rx="16" fill="#7C3AED" opacity="0.35" />
+<rect x="159.05" y="891.05" width="4.25" height="11.9" rx="1" fill="none" stroke="#FFFFFF" stroke-width="1.5" />
+<rect x="164.57" y="891.05" width="4.25" height="11.9" rx="1" fill="none" stroke="#FFFFFF" stroke-width="1.5" />
+<path d="M 171.375 891.05 L 171.375 901.675 Q 166.7 903.8 166.7 899.55" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="165" y="926" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#FFFFFF" font-weight="bold" text-anchor="middle" >Thư viện</text>
+<line x1="269.05" y1="892.75" x2="277.12" y2="892.75" stroke="#6F6590" stroke-width="1.5" stroke-linecap="round" />
+<line x1="269.05" y1="897" x2="277.12" y2="897" stroke="#6F6590" stroke-width="1.5" stroke-linecap="round" />
+<line x1="269.05" y1="901.25" x2="277.12" y2="901.25" stroke="#6F6590" stroke-width="1.5" stroke-linecap="round" />
+<circle cx="280.27" cy="892.75" r="1.87" fill="#6F6590" />
+<path d="M 280.27 894.62 L 280.27 901.25 L 278.825 899.72" fill="none" stroke="#6F6590" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="275" y="926" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#6F6590" text-anchor="middle" >Playlist</text>
+<circle cx="385" cy="894.02" r="3.23" fill="none" stroke="#6F6590" stroke-width="1.6" />
+<path d="M 378.625 903.8 Q 378.625 897.85 385.0 897.85 Q 391.375 897.85 391.375 903.8" fill="none" stroke="#6F6590" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="385" y="926" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#6F6590" text-anchor="middle" >Cá nhân</text>
+</svg>

@@ -67,7 +67,14 @@ tool/*.class
 # File nhip thu nghiem trong tool/ (nhac ALAC mau, jar phan tich)
 /tool/phone_*.m4a
 /tool/phone_*.bin
+
+# PostgreSQL local (cluster + binaries dung de chay backend khi may host)
+/.pgdata/
+/.pgtools/
 /tool/*.jar
 
 # Bao cao loi Gradle (sinh moi moi lan build)
 music_app/android/build/reports/
+
+# Output tam khi test script khoi dong may host (khong phai source code)
+/host_test*.txt

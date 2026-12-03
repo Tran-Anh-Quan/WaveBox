@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/network/api_client.dart';
+import '../core/network/connection_target.dart';
 import '../core/network/connectivity_service.dart';
 import '../core/theme/app_theme.dart';
 import '../data/app_database.dart';
@@ -20,6 +21,7 @@ import '../widgets/mini_player.dart';
 import '../widgets/ui_kit.dart';
 import 'admin_screen.dart';
 import 'catalog_detail.dart';
+import 'connection_settings_screen.dart';
 import 'favorites_screen.dart';
 import 'player_screen.dart';
 import 'playlists_screen.dart';
@@ -395,139 +397,21 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) await _refresh();
   }
 
+  /// Mở màn hình chọn chế độ kết nối (LAN Tailscale / LAN Wi-Fi / USB cáp).
   Future<void> _openServerSettings() async {
     final api = context.read<ApiClient>();
-    final ctrl = TextEditingController(text: api.baseUrl);
-    String? testMsg;
-    bool? testOk;
-    bool testing = false;
-
-    String normalizeUrl(String raw) {
-      var u = raw.trim();
-      if (u.isEmpty) return api.baseUrl;
-      if (!u.startsWith('http://') && !u.startsWith('https://')) {
-        u = 'http://$u';
-      }
-      final uri = Uri.tryParse(u);
-      if (uri != null && !uri.hasPort && !u.contains(':', 7)) {
-        u = '$u:8080';
-      }
-      return u.endsWith('/') ? u.substring(0, u.length - 1) : u;
-    }
-
-    final saved = await showDialog<String>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Địa chỉ Server Backend'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Máy thật dùng IP LAN của máy tính (cùng Wi-Fi) hoặc 127.0.0.1 nếu cắm cáp USB + adb reverse.',
-                  style: TextStyle(fontSize: 12),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: ctrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Server URL',
-                    hintText: 'http://192.168.0.100:8080',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    ActionChip(
-                      label: const Text('Tailscale 100.116.227.24'),
-                      onPressed: () => ctrl.text = 'http://100.116.227.24:8080',
-                    ),
-                    ActionChip(
-                      label: const Text('LAN 192.168.0.100'),
-                      onPressed: () => ctrl.text = 'http://192.168.0.100:8080',
-                    ),
-                    ActionChip(
-                      label: const Text('USB 127.0.0.1'),
-                      onPressed: () => ctrl.text = 'http://127.0.0.1:8080',
-                    ),
-                    ActionChip(
-                      label: const Text('Emulator 10.0.2.2'),
-                      onPressed: () => ctrl.text = 'http://10.0.2.2:8080',
-                    ),
-                  ],
-                ),
-                if (testMsg != null) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    testMsg!,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: testOk == true ? Colors.greenAccent : Colors.redAccent,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: testing
-                  ? null
-                  : () async {
-                      final candidate = normalizeUrl(ctrl.text);
-                      ctrl.text = candidate;
-                      setDialogState(() {
-                        testing = true;
-                        testMsg = 'Đang kiểm tra $candidate...';
-                        testOk = null;
-                      });
-                      final probe = ApiClient(
-                        baseUrl: candidate,
-                        timeout: const Duration(seconds: 3),
-                      );
-                      try {
-                        await probe.get('/api/health');
-                        setDialogState(() {
-                          testing = false;
-                          testOk = true;
-                          testMsg = 'Kết nối thành công tới $candidate';
-                        });
-                      } catch (e) {
-                        setDialogState(() {
-                          testing = false;
-                          testOk = false;
-                          testMsg = 'Không kết nối được: $e';
-                        });
-                      } finally {
-                        probe.dispose();
-                      }
-                    },
-              child: const Text('Thử kết nối'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Hủy'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, normalizeUrl(ctrl.text)),
-              child: const Text('Lưu'),
-            ),
-          ],
-        ),
-      ),
+    final picked = await Navigator.push<(String, ConnectionKind)>(
+      context,
+      MaterialPageRoute(builder: (_) => const ConnectionSettingsScreen()),
     );
+    if (picked == null || picked.$1.isEmpty) return;
+    final saved = picked.$1;
 
-    if (saved == null || saved.isEmpty) return;
     final changed = saved != api.baseUrl;
     api.setBaseUrl(saved);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('server_url', api.baseUrl);
-    // Token do server cũ cấp có thể không còn hợp lệ trên server mới (khác
+    await saveConnectionMode(saved, picked.$2);
+
+    // Token do server cũ cấp có thị không còn hợp lệ trên server mới (khác
     // JWT secret / khác database). Chỉ đăng xuất khi server mới thực sự
     // từ chối token — đổi IP LAN sang IP Tailscale của cùng một server thì
     // phiên vẫn dùng được, không nên buộc đăng nhập lại.
@@ -2116,8 +2000,10 @@ class _HomeScreenState extends State<HomeScreen> {
               _groupedTile(
                 icon: Icons.dns_outlined,
                 iconColor: const Color(0xFF38BDF8),
-                title: 'Địa chỉ Server (Backend IP)',
-                subtitle: context.read<ApiClient>().baseUrl,
+                title: 'Chế độ kết nối máy host',
+                subtitle:
+                    '${connectionKindLabel(connectionKindOfUrl(context.read<ApiClient>().baseUrl))} · '
+                    '${context.read<ApiClient>().baseUrl}',
                 onTap: _openServerSettings,
               ),
             ],

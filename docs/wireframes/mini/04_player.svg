@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="900" viewBox="0 0 680 900">
+<rect x="0" y="0" width="680" height="900" fill="#FFFFFF" />
+<line x1="34" y1="74" x2="646" y2="74" stroke="#2B2B2B" stroke-width="1.4" stroke-linecap="butt"/>
+<text x="34" y="44" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#2B2B2B" font-weight="bold" letter-spacing="1.5" >WAVEBOX</text>
+<rect x="550" y="22" width="96" height="30" rx="3" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<text x="598" y="42" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" font-weight="bold" text-anchor="middle" >HẸN GIỜ</text>
+<rect x="190" y="104" width="300" height="300" rx="2" fill="none" stroke="#6E6E6E" stroke-width="1.4" />
+<line x1="190" y1="104" x2="490" y2="404" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="490" y1="104" x2="190" y2="404" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<text x="340" y="444" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#2B2B2B" font-weight="bold" text-anchor="middle" >Nắng Trong Mắt</text>
+<text x="340" y="466" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#2B2B2B" text-anchor="middle" >Sơn Tùng M-TP — Hồng Trần</text>
+<line x1="54" y1="508" x2="626" y2="508" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<circle cx="259.92" cy="508" r="6" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<text x="54" y="532" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" >01:24</text>
+<text x="626" y="532" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" text-anchor="end" >03:42</text>
+<line x1="74" y1="562" x2="606" y2="562" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<circle cx="446.4" cy="562" r="5" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<line x1="94" y1="626" x2="124" y2="626" stroke="#2B2B2B" stroke-width="1.4" stroke-linecap="butt"/>
+<polyline points="100,616 94,626 100,636" fill="none" stroke="#2B2B2B" stroke-width="1.4" stroke-linejoin="round"/>
+<polyline points="124,616 118,626 124,636" fill="none" stroke="#2B2B2B" stroke-width="1.4" stroke-linejoin="round"/>
+<circle cx="340" cy="626" r="30" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<polyline points="332,614 351,626 332,638" fill="none" stroke="#2B2B2B" stroke-width="1.4" stroke-linejoin="round"/>
+<polyline points="556,616 562,626 556,636" fill="none" stroke="#2B2B2B" stroke-width="1.4" stroke-linejoin="round"/>
+<polyline points="580,616 586,626 580,636" fill="none" stroke="#2B2B2B" stroke-width="1.4" stroke-linejoin="round"/>
+<line x1="34" y1="690" x2="646" y2="690" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<text x="34" y="726" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#2B2B2B" font-weight="bold" >DANH SÁCH CHỜ</text>
+<line x1="34" y1="733" x2="150" y2="733" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<text x="646" y="726" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#A8A8A8" text-anchor="end" >12 bài</text>
+<rect x="34" y="748" width="44" height="44" fill="none" stroke="#6E6E6E" stroke-width="1.4" />
+<line x1="41" y1="755" x2="71" y2="785" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="71" y1="755" x2="41" y2="785" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="96" y1="760" x2="306" y2="760" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<line x1="96" y1="773" x2="206" y2="773" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<rect x="96" y="778" width="44" height="4" fill="#2B2B2B" />
+<line x1="34" y1="804" x2="646" y2="804" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<rect x="34" y="798" width="44" height="44" fill="none" stroke="#6E6E6E" stroke-width="1.4" />
+<line x1="41" y1="805" x2="71" y2="835" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="71" y1="805" x2="41" y2="835" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="96" y1="810" x2="306" y2="810" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<line x1="96" y1="823" x2="206" y2="823" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<line x1="34" y1="854" x2="646" y2="854" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<rect x="34" y="848" width="44" height="44" fill="none" stroke="#6E6E6E" stroke-width="1.4" />
+<line x1="41" y1="855" x2="71" y2="885" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="71" y1="855" x2="41" y2="885" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="96" y1="860" x2="306" y2="860" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<line x1="96" y1="873" x2="206" y2="873" stroke="#A8A8A8" stroke-width="1" stroke-linecap="butt"/>
+<line x1="34" y1="904" x2="646" y2="904" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+</svg>

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="880" viewBox="0 0 440 880">
+<defs><linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#EC4899"/></linearGradient><linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2A1658"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient><linearGradient id="plyr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3B1D8F"/><stop offset="100%" stop-color="#0E0A1F"/></linearGradient></defs>
+<rect x="0" y="0" width="440" height="880" fill="url(#hdr)" />
+<rect x="0.5" y="0.5" width="439" height="879" fill="none" stroke="#372C63" stroke-width="1" />
+<rect x="0" y="0" width="440" height="46" fill="#160F2E" />
+<line x1="0" y1="46" x2="440" y2="46" stroke="#372C63" stroke-width="1" stroke-linecap="round" />
+<text x="16" y="21" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#FFFFFF" font-weight="bold" >ConnectionSettingsScreen</text>
+<text x="16" y="37" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6F6590" >screens/connection_settings_screen.dart  ·  chọn LAN / USB</text>
+<text x="424" y="15" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" font-weight="bold" text-anchor="end" >9:41</text>
+<rect x="378" y="16" width="2.5" height="3" rx="0.5" fill="#A9A0C9" />
+<rect x="382" y="14" width="2.5" height="5" rx="0.5" fill="#A9A0C9" />
+<rect x="386" y="12" width="2.5" height="7" rx="0.5" fill="#A9A0C9" />
+<rect x="390" y="10" width="2.5" height="9" rx="0.5" fill="#A9A0C9" />
+<rect x="400" y="12" width="16" height="8" rx="1.5" fill="none" stroke="#A9A0C9" stroke-width="1" />
+<rect x="402" y="14" width="10" height="4" fill="#A9A0C9" />
+<text x="16" y="68" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#FFFFFF" font-weight="bold" >Kết nối máy host</text>
+<polyline points="415.7,63.59 416.52,64.43 417.15,65.41 417.56,66.51 417.75,67.67 417.7,68.83 417.41,69.97 416.9,71.02 416.19,71.95 415.3,72.72 414.28,73.29 413.16,73.64 412,73.76 410.84,73.64 409.72,73.29 408.7,72.72 407.81,71.95 407.1,71.02 406.59,69.97 406.3,68.83 406.25,67.67 406.44,66.51 406.85,65.41 407.48,64.43 408.3,63.59" fill="none" stroke="#A9A0C9" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M 412.34245663179445 61.50758400763469 L 415.70245663179446 63.58758400763469 L 416.82245663179447 67.2675840076347" fill="none" stroke="#A9A0C9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="84" width="408" height="58" rx="16" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<text x="30" y="104" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >LAN Tailscale, LAN cùng Wi-Fi và cáp USB là ba</text>
+<text x="30" y="118" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >đường tới cùng một máy host. Qua cáp USB cần</text>
+<text x="30" y="132" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >adb reverse tcp:8080 tcp:8080</text>
+<circle cx="30" cy="160" r="4" fill="#FBBF24" />
+<text x="42" y="164" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#6F6590" >Đang quét mạng nội bộ và dò máy host...</text>
+<text x="16" y="192" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#6F6590" font-weight="bold" >LAN TAILSCALE</text>
+<rect x="16" y="200" width="408" height="62" rx="16" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="30" y="214" width="38" height="38" rx="12" fill="#7C3AED" opacity="0.16" />
+<rect x="43.4" y="231.8" width="11.2" height="8.4" rx="1.5" fill="none" stroke="#A78BFA" stroke-width="1.4" />
+<path d="M 45.64 231.8 L 45.64 228.6 A 3.36 3.36 0 0 1 52.36 228.6 L 52.36 231.8" fill="none" stroke="#A78BFA" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="80" y="224" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#FFFFFF" font-weight="bold" >Tailscale</text>
+<text x="80" y="240" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >100.85.226.49</text>
+<circle cx="80" cy="252" r="3" fill="#34D399" />
+<text x="88" y="255" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#34D399" >Sẵn sàng</text>
+<path d="M 346.15 233 L 349.16 236.15 L 354.34 229.85" fill="none" stroke="#6F6590" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="398" cy="233" r="7" fill="none" stroke="#7C3AED" stroke-width="1.4" />
+<circle cx="398" cy="233" r="3" fill="#A78BFA" />
+<text x="16" y="284" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#6F6590" font-weight="bold" >LAN CÙNG WI-FI</text>
+<rect x="16" y="292" width="408" height="62" rx="16" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="30" y="306" width="38" height="38" rx="12" fill="#7C3AED" opacity="0.16" />
+<path d="M 45.4 326.62 A 3.6 3.6 0 0 1 52.6 326.62" fill="none" stroke="#A78BFA" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 42.84 327.772 A 6.16 6.16 0 0 1 55.16 327.772" fill="none" stroke="#A78BFA" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 40.28 328.924 A 8.72 8.72 0 0 1 57.72 328.924" fill="none" stroke="#A78BFA" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="49" cy="329" r="1.44" fill="#A78BFA" />
+<text x="80" y="316" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#FFFFFF" font-weight="bold" >Wi-Fi</text>
+<text x="80" y="332" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >192.171.8.35</text>
+<circle cx="80" cy="344" r="3" fill="#34D399" />
+<text x="88" y="347" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#34D399" >Sẵn sàng</text>
+<path d="M 346.15 325 L 349.16 328.15 L 354.34 321.85" fill="none" stroke="#6F6590" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="398" cy="325" r="7" fill="none" stroke="#372C63" stroke-width="1.4" />
+<text x="16" y="376" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#6F6590" font-weight="bold" >QUA CÁP USB</text>
+<rect x="16" y="384" width="408" height="62" rx="16" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="30" y="398" width="38" height="38" rx="12" fill="#7C3AED" opacity="0.16" />
+<circle cx="49" cy="417" r="6.8" fill="none" stroke="#A78BFA" stroke-width="1.3" />
+<line x1="49" y1="410.2" x2="49" y2="423.8" stroke="#A78BFA" stroke-width="1.3" stroke-linecap="round" />
+<line x1="43.4" y1="419.4" x2="54.6" y2="414.6" stroke="#A78BFA" stroke-width="1.3" stroke-linecap="round" />
+<text x="80" y="408" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#FFFFFF" font-weight="bold" >USB (adb reverse)</text>
+<text x="80" y="424" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A9A0C9" >127.0.0.1:8080</text>
+<circle cx="80" cy="436" r="3" fill="none" stroke="#6F6590" stroke-width="1" />
+<text x="88" y="439" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" >Chưa kiểm tra</text>
+<path d="M 346.15 417 L 349.16 420.15 L 354.34 413.85" fill="none" stroke="#6F6590" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="398" cy="417" r="7" fill="none" stroke="#372C63" stroke-width="1.4" />
+<text x="16" y="468" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#6F6590" font-weight="bold" >EMULATOR</text>
+<rect x="16" y="476" width="200" height="54" rx="16" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="38.5" y="497.05" width="7" height="11.9" rx="2" fill="none" stroke="#A9A0C9" stroke-width="1.5" />
+<line x1="41.16" y1="507.34" x2="42.84" y2="507.34" stroke="#A9A0C9" stroke-width="1.3" stroke-linecap="round" />
+<text x="58" y="498" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#FFFFFF" >Emulator</text>
+<text x="58" y="512" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" >10.0.2.2:8080</text>
+<rect x="224" y="476" width="200" height="54" rx="16" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<path d="M 244.75 505.45 A 3.15 3.15 0 0 1 247.55 500.9 A 3.8500000000000005 3.8500000000000005 0 0 1 254.9 501.95 A 2.94 2.94 0 0 1 254.2 505.45 Z" fill="none" stroke="#A9A0C9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="266" y="498" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#FFFFFF" >Cloud</text>
+<text x="266" y="512" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#6F6590" >onrender.com</text>
+<text x="16" y="552" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#6F6590" font-weight="bold" >NHẬP ĐỊA CHỈ THỦ CÔNG</text>
+<rect x="16" y="560" width="408" height="118" rx="16" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<rect x="30" y="572" width="380" height="40" rx="16" fill="#1C1535" stroke="#372C63" stroke-width="1" />
+<text x="44" y="596" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#6F6590" >http://192.171.8.35:8080</text>
+<rect x="30" y="620" width="200" height="40" rx="20" fill="none" stroke="#372C63" stroke-width="1.2" />
+<path d="M 91.44999999999999 641.4175 A 3.15 3.15 0 0 1 97.75 641.4175" fill="none" stroke="#A9A0C9" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 89.21 642.4255 A 5.390000000000001 5.390000000000001 0 0 1 99.99 642.4255" fill="none" stroke="#A9A0C9" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 86.97 643.4335 A 7.630000000000001 7.630000000000001 0 0 1 102.22999999999999 643.4335" fill="none" stroke="#A9A0C9" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="94.6" cy="643.5" r="1.26" fill="#A9A0C9" />
+<text x="108.6" y="644" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#A9A0C9" font-weight="bold" >Thử kết nối</text>
+<rect x="244" y="620" width="186" height="40" rx="20" fill="url(#brand)" />
+<text x="337" y="644" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="FFFFFF" font-weight="bold" text-anchor="middle" >Chọn</text>
+<rect x="16" y="690" width="408" height="118" rx="16" fill="#1C1535" stroke="#372C63" stroke-width="1" stroke-dasharray="4 3" />
+<text x="32" y="714" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#FFFFFF" font-weight="bold" >Luồng điều khiển</text>
+<text x="32" y="734" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#A9A0C9" >• Quét /24 của Wi-Fi hiện tại → tìm máy host</text>
+<text x="32" y="750" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#A9A0C9" >• GET /api/network/interfaces → IP thật của host</text>
+<text x="32" y="766" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#A9A0C9" >• Đổi địa chỉ → lưu server_url + connection_mode</text>
+<text x="32" y="782" font-family="Arial, Helvetica, sans-serif" font-size="8.5" fill="#A9A0C9" >• Token hết hạn → đăng nhập lại</text>
+<rect x="16" y="822" width="408" height="42" rx="21" fill="url(#brand)" />
+<path d="M 169.15 843.0 L 172.16 846.15 L 177.34 839.85" fill="none" stroke="FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="187" y="847" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="FFFFFF" font-weight="bold" >Dùng chế độ này</text>
+</svg>

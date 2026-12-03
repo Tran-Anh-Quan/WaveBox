@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="860" viewBox="0 0 680 860">
+<rect x="0" y="0" width="680" height="860" fill="#FFFFFF" />
+<line x1="34" y1="74" x2="646" y2="74" stroke="#2B2B2B" stroke-width="1.4" stroke-linecap="butt"/>
+<text x="34" y="44" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#2B2B2B" font-weight="bold" letter-spacing="1.5" >WAVEBOX</text>
+<rect x="550" y="22" width="96" height="30" rx="3" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<text x="598" y="42" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" font-weight="bold" text-anchor="middle" >YÊU THÍCH</text>
+<rect x="210" y="100" width="260" height="260" rx="2" fill="none" stroke="#6E6E6E" stroke-width="1.4" />
+<line x1="210" y1="100" x2="470" y2="360" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="470" y1="100" x2="210" y2="360" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<text x="340" y="400" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#2B2B2B" font-weight="bold" text-anchor="middle" >Nắng Trong Mắt</text>
+<text x="340" y="422" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#A8A8A8" text-anchor="middle" >Sơn Tùng M-TP — Hồng Trần</text>
+<line x1="34" y1="452" x2="646" y2="452" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<text x="34" y="486" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#2B2B2B" font-weight="bold" >THÔNG TIN</text>
+<line x1="34" y1="493" x2="102" y2="493" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<text x="34" y="516" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#A8A8A8" >Nguồn</text>
+<text x="184" y="516" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#2B2B2B" font-weight="bold" >Trực tuyến — streaming</text>
+<line x1="34" y1="528" x2="646" y2="528" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<text x="34" y="548" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#A8A8A8" >Nghệ sĩ</text>
+<text x="184" y="548" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#2B2B2B" font-weight="bold" >Sơn Tùng M-TP</text>
+<line x1="34" y1="560" x2="646" y2="560" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<text x="34" y="580" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#A8A8A8" >Album</text>
+<text x="184" y="580" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#2B2B2B" font-weight="bold" >Hồng Trần - Những Ngày Mưa</text>
+<line x1="34" y1="592" x2="646" y2="592" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<text x="34" y="612" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#A8A8A8" >Thời lượng</text>
+<text x="184" y="612" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#2B2B2B" font-weight="bold" >03:42</text>
+<line x1="34" y1="624" x2="646" y2="624" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<text x="34" y="644" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#A8A8A8" >Dung lượng</text>
+<text x="184" y="644" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#2B2B2B" font-weight="bold" >3.7 MB</text>
+<line x1="34" y1="656" x2="646" y2="656" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<text x="34" y="676" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#A8A8A8" >Trạng thái</text>
+<text x="184" y="676" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#2B2B2B" font-weight="bold" >Chưa tải về máy</text>
+<line x1="34" y1="688" x2="646" y2="688" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<line x1="34" y1="712" x2="646" y2="712" stroke="#6E6E6E" stroke-width="1" stroke-linecap="butt"/>
+<text x="34" y="746" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#2B2B2B" font-weight="bold" >TỆP TRÊN THIẾT BỊ</text>
+<line x1="34" y1="753" x2="182" y2="753" stroke="#2B2B2B" stroke-width="1" stroke-linecap="butt"/>
+<text x="34" y="778" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#A8A8A8" >/storage/emulated/0/Music/...</text>
+<rect x="34" y="800" width="299" height="40" rx="3" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<text x="183.5" y="823.96" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" font-weight="bold" text-anchor="middle" >TẢI VỀ MÁY</text>
+<rect x="347" y="800" width="299" height="40" rx="3" fill="none" stroke="#2B2B2B" stroke-width="1.4" />
+<text x="496.5" y="823.96" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#2B2B2B" font-weight="bold" text-anchor="middle" >XÓA BẢN TẢI</text>
+</svg>
