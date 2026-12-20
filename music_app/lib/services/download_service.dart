@@ -8,6 +8,7 @@ import '../core/theme/app_theme.dart';
 import '../data/app_database.dart';
 import '../models/song.dart';
 import '../widgets/ui_kit.dart';
+import 'artwork_cache_service.dart';
 import 'audio_cache_service.dart';
 
 class DownloadService {
@@ -34,12 +35,14 @@ class DownloadService {
 
     final existing = File(filePath);
     if (await existing.exists() && await existing.length() > 0) {
+      final localArt = await _cacheCoverForSong(s, filePath);
       await db.saveDownload(
           songId: s.id,
           filePath: filePath,
           format: ext,
           fileSize: await existing.length());
-      await db.upsertSongCache(s.copyWith(isDownloaded: true));
+      await db.upsertSongCache(
+          s.copyWith(isDownloaded: true, artUri: localArt ?? s.artUri));
       changes.value++;
       return filePath;
     }
@@ -93,9 +96,11 @@ class DownloadService {
       }
     }
     final size = await File(filePath).length();
+    final localArt = await _cacheCoverForSong(s, filePath);
     await db.saveDownload(
         songId: s.id, filePath: filePath, format: ext, fileSize: size);
-    await db.upsertSongCache(s.copyWith(isDownloaded: true));
+    await db.upsertSongCache(
+        s.copyWith(isDownloaded: true, artUri: localArt ?? s.artUri));
     await db.enqueueSync('DOWNLOAD_SONG', {
       'songId': s.id,
       'filePath': filePath,
@@ -104,6 +109,18 @@ class DownloadService {
     });
     changes.value++;
     return filePath;
+  }
+
+  Future<String?> _cacheCoverForSong(Song s, String audioFilePath) async {
+    final fromUrl =
+        await ArtworkCacheService.instance.downloadAndCache(s.id, s.artUri);
+    if (fromUrl != null) return fromUrl;
+    final embedded =
+        await ArtworkCacheService.instance.extractId3Cover(audioFilePath);
+    if (embedded != null && embedded.isNotEmpty) {
+      return await ArtworkCacheService.instance.saveArtBytes(s.id, embedded);
+    }
+    return null;
   }
 
   Future<void> deleteDownload(Song s) async {
@@ -117,6 +134,7 @@ class DownloadService {
         if (fp.isNotEmpty && await f.exists()) await f.delete();
       } catch (_) {}
     }
+    await ArtworkCacheService.instance.deleteArt(s.id);
     await db.removeDownload(s.id);
     await db.enqueueSync('DELETE_DOWNLOAD', {'songId': s.id});
     changes.value++;

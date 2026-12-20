@@ -155,7 +155,8 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!online) return;
 
     final downloaded = await _db.getDownloadedSongs();
-    final downloadedIds = {for (final s in downloaded) s.id};
+    final downloadedMap = {for (final s in downloaded) s.id: s};
+    final downloadedIds = downloadedMap.keys.toSet();
 
     final valid = <Song>[];
     var serverResponded = false;
@@ -173,6 +174,14 @@ class _HomeScreenState extends State<HomeScreen> {
           final id = rawId == null ? (910000 + i) : (rawId < 900000 ? 920000 + rawId : rawId);
           final stream = '${e['streamUrl'] ?? e['url'] ?? ''}';
           if (stream.isEmpty) continue;
+          final remoteArt = e['coverUrl'] as String?;
+          final localArt = downloadedMap[id]?.artUri;
+          final keepLocalArt = localArt != null &&
+              localArt.isNotEmpty &&
+              !localArt.startsWith('http') &&
+              !localArt.startsWith('/covers/') &&
+              !localArt.startsWith('/songs/') &&
+              await File(localArt).exists();
           valid.add(Song(
             id: id,
             title: '${e['title'] ?? 'Bài online $i'}',
@@ -180,7 +189,7 @@ class _HomeScreenState extends State<HomeScreen> {
             album: '${(e['album'] is Map ? e['album']['title'] : e['album']) ?? 'Cloud'}',
             data: stream,
             durationMs: (e['durationMs'] as num?)?.toInt() ?? 0,
-            artUri: e['coverUrl'] as String?,
+            artUri: keepLocalArt ? localArt : remoteArt,
             isOnline: true,
             isDownloaded: downloadedIds.contains(id),
             fileSize: (e['fileSize'] as num?)?.toInt() ?? 0,
@@ -676,7 +685,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final inactiveColor = dark ? Colors.white60 : Colors.black54;
     return InkWell(
       borderRadius: BorderRadius.circular(14),
-      onTap: () => setState(() => _nav = index),
+      onTap: () => setState(() {
+        if (index == 3) _refreshLists();
+        _nav = index;
+      }),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         child: Column(
@@ -1669,8 +1681,15 @@ class _HomeScreenState extends State<HomeScreen> {
         itemBuilder: (_, i) {
           final k = keys[i];
           final songs = groups[k]!;
+          final cover = songs
+              .map((s) => s.artUri)
+              .firstWhere((u) => u != null && u.trim().isNotEmpty,
+                  orElse: () => null);
           return MenuCard(
-            icon: isArtist ? Icons.mic_outlined : Icons.album_outlined,
+            icon: isArtist ? Icons.person_rounded : Icons.album_rounded,
+            artUri: cover,
+            showArt: true,
+            circularArt: isArtist,
             title: k,
             subtitle: '${songs.length} bài',
             onTap: () {
@@ -2114,13 +2133,37 @@ class _HomeScreenState extends State<HomeScreen> {
                         for (var i = 0; i < rows.length && i < 8; i++)
                           Builder(builder: (_) {
                             final m = rows[i];
+                            final songId = (m['songId'] as num).toInt();
+                            Song? matched;
+                            for (final item in _all) {
+                              if (item.id == songId) {
+                                matched = item;
+                                break;
+                              }
+                            }
+                            final rawArt = (m['songArtUri'] as String?)?.trim();
+                            final artUri = (rawArt != null && rawArt.isNotEmpty)
+                                ? rawArt
+                                : matched?.artUri;
+                            final data = '${m['songData'] ?? matched?.data ?? ''}';
+                            final isOnline =
+                                ((m['cachedIsOnline'] as num?)?.toInt() ?? 0) == 1 ||
+                                    (matched?.isOnline ?? data.startsWith('http'));
+                            final isDownloaded =
+                                ((m['cachedIsDownloaded'] as num?)?.toInt() ?? 0) == 1 ||
+                                    (matched?.isDownloaded ?? false);
                             final s = Song(
-                              id: (m['songId'] as num).toInt(),
-                              title: '${m['songTitle'] ?? 'Unknown'}',
-                              artist: '${m['songArtist'] ?? 'Unknown Artist'}',
-                              album: '${m['songAlbum'] ?? ''}',
-                              data: '${m['songData'] ?? ''}',
-                              durationMs: (m['songDuration'] as num?)?.toInt() ?? 0,
+                              id: songId,
+                              title: '${m['songTitle'] ?? matched?.title ?? 'Unknown'}',
+                              artist: '${m['songArtist'] ?? matched?.artist ?? 'Unknown Artist'}',
+                              album: '${m['songAlbum'] ?? matched?.album ?? ''}',
+                              data: data,
+                              durationMs: (m['songDuration'] as num?)?.toInt() ??
+                                  matched?.durationMs ??
+                                  0,
+                              artUri: artUri,
+                              isOnline: isOnline,
+                              isDownloaded: isDownloaded,
                             );
                             return Column(
                               children: [
@@ -2144,7 +2187,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                   },
                                   child: ListTile(
                                     dense: true,
-                                    leading: const GradientArt(size: 38, radius: 10, iconSize: 18),
+                                    leading: SongArt(
+                                      artUri: s.artUri,
+                                      size: 42,
+                                      radius: 11,
+                                      iconSize: 19,
+                                    ),
                                     title: Text(s.title,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,

@@ -9,6 +9,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../models/catalog.dart';
 import '../models/playlist.dart';
 import '../models/song.dart';
+import '../services/artwork_cache_service.dart';
 
 /// SQLite v3 — offline-first, phủ 10 nhóm UC (xem DATABASE_DESIGN.md).
 /// Giữ tương thích dữ liệu v2: onUpgrade tạo bảng mới + ALTER playlists.
@@ -54,6 +55,7 @@ class AppDatabase {
       await _db?.close();
     } catch (_) {}
     _db = null;
+    _artColsEnsured = false;
     for (final list in _mem.values) {
       list.clear();
     }
@@ -61,8 +63,23 @@ class AppDatabase {
     await seedGenresIfEmpty();
   }
 
+  bool _artColsEnsured = false;
+
+  Future<void> _ensureSongArtColumns(Database db) async {
+    if (_artColsEnsured) return;
+    for (final tbl in ['playlist_songs', 'favorites', 'history']) {
+      try {
+        await db.execute('ALTER TABLE $tbl ADD COLUMN songArtUri TEXT');
+      } catch (_) {}
+    }
+    _artColsEnsured = true;
+  }
+
   Future<Database?> _open() async {
-    if (_db != null) return _db;
+    if (_db != null) {
+      await _ensureSongArtColumns(_db!);
+      return _db;
+    }
     if (kIsWeb) return null;
     try {
       if (!Platform.isAndroid && !Platform.isIOS) {
@@ -71,9 +88,12 @@ class AppDatabase {
       }
       final dir = await getApplicationDocumentsDirectory();
       final path = p.join(dir.path, _dbFileName);
-      _db = await openDatabase(path, version: 5,
+      _db = await openDatabase(path, version: 6,
           onCreate: (db, v) async => _createV3(db),
           onUpgrade: (db, oldV, newV) async => _upgrade(db, oldV));
+      if (_db != null) {
+        await _ensureSongArtColumns(_db!);
+      }
       return _db;
     } catch (_) {
       return null;
@@ -84,11 +104,11 @@ class AppDatabase {
     await db.execute(
         'CREATE TABLE playlists(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, createdAt INTEGER NOT NULL, uuid TEXT UNIQUE, description TEXT DEFAULT "", coverUrl TEXT, ownerId TEXT, updatedAt INTEGER NOT NULL DEFAULT 0, isSynced INTEGER NOT NULL DEFAULT 1)');
     await db.execute(
-        'CREATE TABLE playlist_songs(id INTEGER PRIMARY KEY AUTOINCREMENT, playlistId INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE, songId INTEGER NOT NULL, songTitle TEXT, songArtist TEXT, songAlbum TEXT, songData TEXT, songDuration INTEGER, addedAt INTEGER NOT NULL DEFAULT 0, UNIQUE(playlistId, songId))');
+        'CREATE TABLE playlist_songs(id INTEGER PRIMARY KEY AUTOINCREMENT, playlistId INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE, songId INTEGER NOT NULL, songTitle TEXT, songArtist TEXT, songAlbum TEXT, songData TEXT, songDuration INTEGER, songArtUri TEXT, addedAt INTEGER NOT NULL DEFAULT 0, UNIQUE(playlistId, songId))');
     await db.execute(
-        'CREATE TABLE favorites(songId INTEGER PRIMARY KEY, songTitle TEXT, songArtist TEXT, songAlbum TEXT, songData TEXT, songDuration INTEGER, ownerId TEXT, likedAt INTEGER NOT NULL DEFAULT 0, isSynced INTEGER NOT NULL DEFAULT 1)');
+        'CREATE TABLE favorites(songId INTEGER PRIMARY KEY, songTitle TEXT, songArtist TEXT, songAlbum TEXT, songData TEXT, songDuration INTEGER, songArtUri TEXT, ownerId TEXT, likedAt INTEGER NOT NULL DEFAULT 0, isSynced INTEGER NOT NULL DEFAULT 1)');
     await db.execute(
-        'CREATE TABLE history(id INTEGER PRIMARY KEY AUTOINCREMENT, songId INTEGER NOT NULL, songTitle TEXT, songArtist TEXT, songAlbum TEXT, songData TEXT, songDuration INTEGER, ownerId TEXT, playedAt INTEGER NOT NULL)');
+        'CREATE TABLE history(id INTEGER PRIMARY KEY AUTOINCREMENT, songId INTEGER NOT NULL, songTitle TEXT, songArtist TEXT, songAlbum TEXT, songData TEXT, songDuration INTEGER, songArtUri TEXT, ownerId TEXT, playedAt INTEGER NOT NULL)');
     await db.execute(
         'CREATE TABLE pending_sync(id INTEGER PRIMARY KEY AUTOINCREMENT, operationId TEXT UNIQUE, op TEXT NOT NULL, playlistId INTEGER, songId INTEGER, fav INTEGER, payload TEXT, payloadJson TEXT, status TEXT DEFAULT "pending", retries INTEGER DEFAULT 0, createdAt INTEGER NOT NULL)');
     await db.execute(
@@ -175,6 +195,13 @@ class AppDatabase {
     if (oldV < 5) {
       await db.execute(
           'CREATE TABLE IF NOT EXISTS lyrics_cache(songId INTEGER PRIMARY KEY, rawLyrics TEXT NOT NULL, source TEXT DEFAULT "online", updatedAt INTEGER NOT NULL)');
+    }
+    if (oldV < 6) {
+      for (final tbl in ['playlist_songs', 'favorites', 'history']) {
+        try {
+          await db.execute('ALTER TABLE $tbl ADD COLUMN songArtUri TEXT');
+        } catch (_) {}
+      }
     }
   }
 
@@ -324,6 +351,7 @@ class AppDatabase {
       'songAlbum': s.album,
       'songData': s.data,
       'songDuration': s.durationMs,
+      'songArtUri': s.artUri,
       'addedAt': DateTime.now().millisecondsSinceEpoch,
     };
     if (db == null) {
@@ -375,6 +403,60 @@ class AppDatabase {
     });
   }
 
+  Future<Map<String, dynamic>> _enrichSavedRow(
+      Map<String, dynamic> e, bool isMem) async {
+    final songId = (e['songId'] as num).toInt();
+    String? cachedArt = e['cachedArtUri'] as String?;
+    int? cachedIsOnline = (e['cachedIsOnline'] as num?)?.toInt();
+    int? cachedIsDownloaded = (e['cachedIsDownloaded'] as num?)?.toInt();
+
+    if (isMem) {
+      for (final sc in _mem['songs_cache']!) {
+        if ((sc['id'] as num?)?.toInt() == songId) {
+          cachedArt = sc['artUri'] as String?;
+          cachedIsOnline = (sc['isOnline'] as num?)?.toInt();
+          cachedIsDownloaded = (sc['isDownloaded'] as num?)?.toInt();
+          break;
+        }
+      }
+    }
+
+    final localArt = await ArtworkCacheService.instance.cachedArtPath(songId);
+    final storedArt = (e['songArtUri'] as String?)?.trim();
+    final trimmedCached = cachedArt?.trim();
+    final resolvedArt = localArt ??
+        ((trimmedCached != null && trimmedCached.isNotEmpty)
+            ? trimmedCached
+            : ((storedArt != null && storedArt.isNotEmpty) ? storedArt : null));
+
+    return {
+      ...e,
+      'songArtUri': resolvedArt,
+      'cachedIsOnline': cachedIsOnline,
+      'cachedIsDownloaded': cachedIsDownloaded,
+    };
+  }
+
+  Future<Song> _savedRowToSong(Map<String, dynamic> raw, bool isMem) async {
+    final e = await _enrichSavedRow(raw, isMem);
+    final data = (e['songData'] ?? '') as String;
+    final isOnline =
+        ((e['cachedIsOnline'] as num?)?.toInt() ?? 0) == 1 || data.startsWith('http');
+    final isDownloaded =
+        ((e['cachedIsDownloaded'] as num?)?.toInt() ?? 0) == 1;
+    return Song(
+      id: (e['songId'] as num).toInt(),
+      title: (e['songTitle'] ?? 'Unknown') as String,
+      artist: (e['songArtist'] ?? 'Unknown') as String,
+      album: (e['songAlbum'] ?? '') as String,
+      data: data,
+      durationMs: (e['songDuration'] as num?)?.toInt() ?? 0,
+      artUri: e['songArtUri'] as String?,
+      isOnline: isOnline,
+      isDownloaded: isDownloaded,
+    );
+  }
+
   Future<List<Song>> getPlaylistSongs(int playlistId) async {
     final db = await _open();
     List<Map<String, dynamic>> rows;
@@ -383,19 +465,18 @@ class AppDatabase {
           .where((e) => e['playlistId'] == playlistId)
           .toList();
     } else {
-      rows = await db.query('playlist_songs',
-          where: 'playlistId=?', whereArgs: [playlistId], orderBy: 'addedAt ASC');
+      rows = await db.rawQuery(
+        '''
+        SELECT ps.*, sc.artUri AS cachedArtUri, sc.isOnline AS cachedIsOnline, sc.isDownloaded AS cachedIsDownloaded
+        FROM playlist_songs ps
+        LEFT JOIN songs_cache sc ON sc.id = ps.songId
+        WHERE ps.playlistId = ?
+        ORDER BY ps.addedAt ASC
+        ''',
+        [playlistId],
+      );
     }
-    return rows
-        .map((e) => Song(
-              id: (e['songId'] as num).toInt(),
-              title: (e['songTitle'] ?? 'Unknown') as String,
-              artist: (e['songArtist'] ?? 'Unknown') as String,
-              album: (e['songAlbum'] ?? '') as String,
-              data: (e['songData'] ?? '') as String,
-              durationMs: (e['songDuration'] as num?)?.toInt() ?? 0,
-            ))
-        .toList();
+    return Future.wait(rows.map((e) => _savedRowToSong(e, db == null)));
   }
 
   // ================= Favorites (UC 6.1-6.3 + 9.2) =================
@@ -412,6 +493,7 @@ class AppDatabase {
             'songAlbum': s.album,
             'songData': s.data,
             'songDuration': s.durationMs,
+            'songArtUri': s.artUri,
             'ownerId': ownerId,
             'likedAt': DateTime.now().millisecondsSinceEpoch,
             'isSynced': 0,
@@ -429,6 +511,7 @@ class AppDatabase {
           'album': s.album,
           'data': s.data,
           'durationMs': s.durationMs,
+          'artUri': s.artUri,
           'ownerId': ownerId,
         });
       }
@@ -444,6 +527,7 @@ class AppDatabase {
             'songAlbum': s.album,
             'songData': s.data,
             'songDuration': s.durationMs,
+            'songArtUri': s.artUri,
             'ownerId': ownerId,
             'likedAt': DateTime.now().millisecondsSinceEpoch,
             'isSynced': 0,
@@ -461,6 +545,7 @@ class AppDatabase {
         'album': s.album,
         'data': s.data,
         'durationMs': s.durationMs,
+        'artUri': s.artUri,
         'ownerId': ownerId,
       });
     }
@@ -481,18 +566,16 @@ class AppDatabase {
     if (db == null) {
       rows = _mem['favorites']!;
     } else {
-      rows = await db.query('favorites', orderBy: 'likedAt DESC');
+      rows = await db.rawQuery(
+        '''
+        SELECT f.*, sc.artUri AS cachedArtUri, sc.isOnline AS cachedIsOnline, sc.isDownloaded AS cachedIsDownloaded
+        FROM favorites f
+        LEFT JOIN songs_cache sc ON sc.id = f.songId
+        ORDER BY f.likedAt DESC
+        ''',
+      );
     }
-    return rows
-        .map((e) => Song(
-              id: (e['songId'] as num).toInt(),
-              title: (e['songTitle'] ?? 'Unknown') as String,
-              artist: (e['songArtist'] ?? 'Unknown') as String,
-              album: (e['songAlbum'] ?? '') as String,
-              data: (e['songData'] ?? '') as String,
-              durationMs: (e['songDuration'] as num?)?.toInt() ?? 0,
-            ))
-        .toList();
+    return Future.wait(rows.map((e) => _savedRowToSong(e, db == null)));
   }
 
   // ================= History (UC 6.4 + 9.3) =================
@@ -506,6 +589,7 @@ class AppDatabase {
       'songAlbum': s.album,
       'songData': s.data,
       'songDuration': s.durationMs,
+      'songArtUri': s.artUri,
       'ownerId': ownerId,
       'playedAt': DateTime.now().millisecondsSinceEpoch,
     };
@@ -526,6 +610,7 @@ class AppDatabase {
           'album': s.album,
           'data': s.data,
           'durationMs': s.durationMs,
+          'artUri': s.artUri,
           'playedAt': row['playedAt'],
           'ownerId': ownerId,
         });
@@ -539,18 +624,17 @@ class AppDatabase {
     if (db == null) {
       rows = _mem['history']!;
     } else {
-      rows = await db.query('history', orderBy: 'playedAt DESC', limit: 100);
+      rows = await db.rawQuery(
+        '''
+        SELECT h.*, sc.artUri AS cachedArtUri, sc.isOnline AS cachedIsOnline, sc.isDownloaded AS cachedIsDownloaded
+        FROM history h
+        LEFT JOIN songs_cache sc ON sc.id = h.songId
+        ORDER BY h.playedAt DESC
+        LIMIT 100
+        ''',
+      );
     }
-    return rows
-        .map((e) => Song(
-              id: (e['songId'] as num).toInt(),
-              title: (e['songTitle'] ?? 'Unknown') as String,
-              artist: (e['songArtist'] ?? 'Unknown') as String,
-              album: (e['songAlbum'] ?? '') as String,
-              data: (e['songData'] ?? '') as String,
-              durationMs: (e['songDuration'] as num?)?.toInt() ?? 0,
-            ))
-        .toList();
+    return Future.wait(rows.map((e) => _savedRowToSong(e, db == null)));
   }
 
   Future<void> clearHistory({bool sync = true}) async {
@@ -574,8 +658,20 @@ class AppDatabase {
 
   Future<List<Map<String, dynamic>>> getHistoryRows() async {
     final db = await _open();
-    if (db == null) return List.of(_mem['history']!);
-    return db.query('history', orderBy: 'playedAt DESC', limit: 100);
+    if (db == null) {
+      return Future.wait(
+          _mem['history']!.map((e) => _enrichSavedRow(e, true)));
+    }
+    final rows = await db.rawQuery(
+      '''
+      SELECT h.*, sc.artUri AS cachedArtUri, sc.isOnline AS cachedIsOnline, sc.isDownloaded AS cachedIsDownloaded
+      FROM history h
+      LEFT JOIN songs_cache sc ON sc.id = h.songId
+      ORDER BY h.playedAt DESC
+      LIMIT 100
+      ''',
+    );
+    return Future.wait(rows.map((e) => _enrichSavedRow(e, false)));
   }
 
   // ================= Catalog cache (UC 2.x + 7.x) =================

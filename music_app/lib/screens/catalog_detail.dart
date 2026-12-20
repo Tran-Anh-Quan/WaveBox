@@ -14,6 +14,9 @@ class AlbumDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final first = songs.isNotEmpty ? songs.first : null;
+    final cover = songs
+        .map((s) => s.artUri)
+        .firstWhere((u) => u != null && u.trim().isNotEmpty, orElse: () => null);
     return Scaffold(
       appBar: AppBar(title: Text(album, maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: ListView(
@@ -21,6 +24,7 @@ class AlbumDetailScreen extends StatelessWidget {
         children: [
           GradientHeaderCard(
             icon: Icons.album_rounded,
+            artUri: cover,
             title: album,
             subtitle:
                 '${first?.artist ?? ''}${first?.artist?.isNotEmpty == true ? '  •  ' : ''}${songs.length} bài',
@@ -67,6 +71,9 @@ class ArtistDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final albums = <String>{for (final s in songs) s.album}.length;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final cover = songs
+        .map((s) => s.artUri)
+        .firstWhere((u) => u != null && u.trim().isNotEmpty, orElse: () => null);
     return Scaffold(
       appBar: AppBar(title: Text(artist, maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: ListView(
@@ -78,10 +85,13 @@ class ArtistDetailScreen extends StatelessWidget {
             decoration: AppTheme.gradientBox(radius: AppTheme.rXl),
             child: Row(
               children: [
-                const CircleAvatar(
-                    radius: 30,
-                    backgroundColor: Colors.white24,
-                    child: Icon(Icons.mic_rounded, color: Colors.white, size: 32)),
+                SongArt(
+                  artUri: cover,
+                  size: 60,
+                  radius: 30,
+                  fallbackIcon: Icons.person_rounded,
+                  iconSize: 30,
+                ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(

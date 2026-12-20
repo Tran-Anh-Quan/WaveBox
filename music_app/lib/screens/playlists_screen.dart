@@ -349,7 +349,15 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
   }
 
   Future<void> _load() async {
-    _songs = await _db.getPlaylistSongs(widget.playlist.id ?? -1);
+    final loaded = await _db.getPlaylistSongs(widget.playlist.id ?? -1);
+    final byId = {for (final s in widget.allSongs) s.id: s};
+    _songs = loaded.map((s) {
+      if (s.artUri != null && s.artUri!.isNotEmpty) return s;
+      final match = byId[s.id];
+      return (match?.artUri != null && match!.artUri!.isNotEmpty)
+          ? s.copyWith(artUri: match.artUri)
+          : s;
+    }).toList();
     if (mounted) setState(() {});
   }
 
@@ -373,7 +381,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
               final s = widget.allSongs[i];
               final added = _songs.any((e) => e.id == s.id);
               return ListTile(
-                leading: GradientArt(size: 44, radius: 12, iconSize: 20),
+                leading: SongArt(artUri: s.artUri, size: 44, radius: 12, iconSize: 20),
                 title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 subtitle: Text(s.artist, maxLines: 1),
@@ -463,8 +471,31 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                           decoration: AppTheme.softCard(context),
                           child: ListTile(
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                            leading: Text('${i + 1}',
-                                style: const TextStyle(fontWeight: FontWeight.w800)),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            leading: Stack(
+                              children: [
+                                SongArt(artUri: s.artUri, size: 48, radius: 13, iconSize: 22),
+                                Positioned(
+                                  left: 3,
+                                  bottom: 3,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withOpacity(0.58),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      '${i + 1}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                             title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                             subtitle: Text(s.artist, maxLines: 1),

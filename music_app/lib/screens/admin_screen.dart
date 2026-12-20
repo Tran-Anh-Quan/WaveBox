@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -29,6 +30,7 @@ class _AdminScreenState extends State<AdminScreen>
 
   // ── Tab 1: Upload bài hát ──
   PlatformFile? _selectedFile;
+  String? _audioFileName;
   int _fileSizeBytes = 0;
   String? _coverFileName;
   Uint8List? _coverPreview;
@@ -81,23 +83,68 @@ class _AdminScreenState extends State<AdminScreen>
 
   Future<void> _pickAudioFile() async {
     try {
-      final result = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['mp3', 'wav', 'm4a', 'flac', 'ogg'],
-      );
+      // FileType.custom + allowedExtensions trên Android dựa vào MIME hệ thống,
+      // nên file tải từ Zalo/Messenger/trình duyệt hay bị làm mờ, không chọn được.
+      // Dùng FileType.any rồi tự kiểm tra đuôi file.
+      final result = await FilePicker.pickFiles(type: FileType.any);
 
       if (result.isNotEmpty) {
         final file = result.first;
+        var resolvedName = file.name;
+        final lower = resolvedName.toLowerCase();
+        final lowerPath = (file.path ?? '').toLowerCase();
+        const allowed = ['.mp3', '.wav', '.m4a', '.flac', '.ogg'];
+        String? matchedExt;
+        for (final ext in allowed) {
+          if (lower.endsWith(ext) || lowerPath.endsWith(ext)) {
+            matchedExt = ext;
+            if (!lower.endsWith(ext)) resolvedName = '$resolvedName$ext';
+            break;
+          }
+        }
+        if (matchedExt == null) {
+          // Một số trình quản lý file Android trả về tên không có đuôi (.mp3);
+          // kiểm tra chữ ký đầu file để nhận diện tự động.
+          final probe = await file.readAsBytes();
+          matchedExt = _sniffAudioExt(probe);
+          if (matchedExt != null) {
+            resolvedName = '$resolvedName$matchedExt';
+          }
+        }
+        if (matchedExt == null) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Chỉ hỗ trợ file MP3, WAV, M4A, FLAC, OGG'),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+          return;
+        }
         final size = file.lengthSync() ?? await file.length() ?? 0;
+        var audioBytes = await file.readAsBytes();
+        if (audioBytes.isEmpty && !kIsWeb && file.path != null) {
+          audioBytes = await File(file.path!).readAsBytes();
+        }
+        final id3 = _extractId3Preview(audioBytes);
         setState(() {
           _selectedFile = file;
+          _audioFileName = resolvedName;
           _fileSizeBytes = size;
-          if (_titleController.text.trim().isEmpty) {
+          if (id3.coverBytes != null && id3.coverBytes!.isNotEmpty) {
+            _coverPreview = id3.coverBytes;
+            _coverFileName = id3.coverExt == 'png' ? 'id3_cover.png' : 'id3_cover.jpg';
+          } else {
+            _coverPreview = null;
+            _coverFileName = null;
+          }
+          if (id3.title != null && id3.title!.isNotEmpty) {
+            _titleController.text = id3.title!;
+          } else if (_titleController.text.trim().isEmpty) {
             final cleanName = file.name.replaceAll(
               RegExp(r'\.(mp3|wav|m4a|flac|ogg)$', caseSensitive: false),
               '',
             );
-
             if (cleanName.contains('-')) {
               final parts = cleanName.split('-');
               _artistController.text = parts.first.trim();
@@ -106,6 +153,13 @@ class _AdminScreenState extends State<AdminScreen>
               _titleController.text = cleanName.trim();
               _artistController.clear();
             }
+          }
+          if (id3.artist != null && id3.artist!.isNotEmpty) {
+            _artistController.text = id3.artist!;
+          }
+          if (id3.album != null && id3.album!.isNotEmpty) {
+            _albumController.text = id3.album!;
+          } else if (id3.title == null) {
             _albumController.clear();
           }
         });
@@ -118,12 +172,138 @@ class _AdminScreenState extends State<AdminScreen>
     }
   }
 
+  ({String? title, String? artist, String? album, Uint8List? coverBytes, String coverExt})
+      _extractId3Preview(List<int> b) {
+    if (b.length < 10 || b[0] != 0x49 || b[1] != 0x44 || b[2] != 0x33) {
+      return (title: null, artist: null, album: null, coverBytes: null, coverExt: 'jpg');
+    }
+    final ver = b[3];
+    if (ver < 3 || ver > 4) {
+      return (title: null, artist: null, album: null, coverBytes: null, coverExt: 'jpg');
+    }
+    final tagSize = ((b[6] & 0x7F) << 21) |
+        ((b[7] & 0x7F) << 14) |
+        ((b[8] & 0x7F) << 7) |
+        (b[9] & 0x7F);
+    final limit = (10 + tagSize).clamp(10, b.length);
+    var pos = 10;
+    // Bỏ qua extended header nếu cờ bit 6 được bật
+    if ((b[5] & 0x40) != 0 && pos + 4 <= limit) {
+      final extSize = ver == 4
+          ? (((b[pos] & 0x7F) << 21) | ((b[pos + 1] & 0x7F) << 14) | ((b[pos + 2] & 0x7F) << 7) | (b[pos + 3] & 0x7F))
+          : ((b[pos] << 24) | (b[pos + 1] << 16) | (b[pos + 2] << 8) | b[pos + 3]);
+      pos += extSize;
+    }
+
+    String? title, artist, album;
+    Uint8List? coverBytes;
+    var coverExt = 'jpg';
+
+    while (pos + 10 <= limit) {
+      if (b[pos] == 0) break; // padding
+      final id = String.fromCharCodes(b.sublist(pos, pos + 4));
+      final frameSize = ver == 4
+          ? (((b[pos + 4] & 0x7F) << 21) |
+              ((b[pos + 5] & 0x7F) << 14) |
+              ((b[pos + 6] & 0x7F) << 7) |
+              (b[pos + 7] & 0x7F))
+          : ((b[pos + 4] << 24) |
+              (b[pos + 5] << 16) |
+              (b[pos + 6] << 8) |
+              b[pos + 7]);
+      pos += 10;
+      if (frameSize <= 0 || pos + frameSize > limit) break;
+      final payload = Uint8List.fromList(b.sublist(pos, pos + frameSize));
+      pos += frameSize;
+
+      if (id == 'TIT2') {
+        title ??= _decodeId3Text(payload);
+      } else if (id == 'TPE1') {
+        artist ??= _decodeId3Text(payload);
+      } else if (id == 'TALB') {
+        album ??= _decodeId3Text(payload);
+      } else if (id == 'APIC' && coverBytes == null && payload.length > 4) {
+        final enc = payload[0];
+        var i = 1;
+        while (i < payload.length && payload[i] != 0) {
+          i++;
+        }
+        final mime = latin1.decode(payload.sublist(1, i), allowInvalid: true).toLowerCase();
+        i++; // skip null after mime
+        if (i >= payload.length) continue;
+        i++; // skip picture type byte
+        if (enc == 1 || enc == 2) {
+          while (i + 1 < payload.length && !(payload[i] == 0 && payload[i + 1] == 0)) {
+            i += 2;
+          }
+          i += 2;
+        } else {
+          while (i < payload.length && payload[i] != 0) {
+            i++;
+          }
+          i++;
+        }
+        if (i < payload.length) {
+          coverBytes = Uint8List.sublistView(payload, i);
+          coverExt = mime.contains('png') ? 'png' : 'jpg';
+        }
+      }
+    }
+    return (title: title, artist: artist, album: album, coverBytes: coverBytes, coverExt: coverExt);
+  }
+
+  String? _decodeId3Text(Uint8List data) {
+    if (data.isEmpty) return null;
+    final enc = data[0];
+    final body = data.sublist(1);
+    String raw;
+    if (enc == 3) {
+      raw = utf8.decode(body, allowMalformed: true);
+    } else if (enc == 1 || enc == 2) {
+      // UTF-16 (LE/BE BOM)
+      var start = 0;
+      var little = enc == 1;
+      if (body.length >= 2) {
+        if (body[0] == 0xFF && body[1] == 0xFE) {
+          little = true;
+          start = 2;
+        } else if (body[0] == 0xFE && body[1] == 0xFF) {
+          little = false;
+          start = 2;
+        }
+      }
+      final units = <int>[];
+      for (var i = start; i + 1 < body.length; i += 2) {
+        final code = little ? (body[i] | (body[i + 1] << 8)) : ((body[i] << 8) | body[i + 1]);
+        if (code == 0) break;
+        units.add(code);
+      }
+      raw = String.fromCharCodes(units);
+    } else {
+      raw = latin1.decode(body, allowInvalid: true);
+    }
+    final cleaned = raw.replaceAll('\x00', '').trim();
+    return cleaned.isEmpty ? null : cleaned;
+  }
+
+  String? _sniffAudioExt(List<int> b) {
+    if (b.length >= 12) {
+      if (b[0] == 0x49 && b[1] == 0x44 && b[2] == 0x33) return '.mp3'; // ID3
+      if (b[0] == 0x52 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x46) return '.wav'; // RIFF
+      if (b[0] == 0x66 && b[1] == 0x4C && b[2] == 0x61 && b[3] == 0x43) return '.flac'; // fLaC
+      if (b[0] == 0x4F && b[1] == 0x67 && b[2] == 0x67 && b[3] == 0x53) return '.ogg'; // OggS
+      if (b[4] == 0x66 && b[5] == 0x74 && b[6] == 0x79 && b[7] == 0x70) return '.m4a'; // ftyp
+      if (b[0] == 0x1A && b[1] == 0x45 && b[2] == 0xDF && b[3] == 0xA3) return '.mp3'; // WebM
+      for (var i = 0; i + 1 < b.length && i < 512; i++) {
+        if ((b[i] & 0xFF) == 0xFF && (b[i + 1] & 0xE0) == 0xE0) return '.mp3';
+      }
+    }
+    return null;
+  }
+
   Future<void> _pickCoverImage() async {
     try {
-      final result = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['jpg', 'jpeg', 'png', 'webp'],
-      );
+      final result = await FilePicker.pickFiles(type: FileType.image);
       if (result.isNotEmpty) {
         final file = result.first;
         Uint8List? preview = await file.readAsBytes();
@@ -443,7 +623,7 @@ class _AdminScreenState extends State<AdminScreen>
       final res = await targetApi.uploadMultipart(
         path: '/api/admin/songs/upload',
         fileBytes: fileBytes,
-        filename: _selectedFile!.name,
+        filename: _audioFileName ?? _selectedFile!.name,
         extraFiles: coverFiles,
         fields: {
           'title': _titleController.text.trim(),
@@ -473,6 +653,7 @@ class _AdminScreenState extends State<AdminScreen>
         _uploadStatus = 'Hoàn tất tải lên Backblaze B2 thành công!';
         _isUploading = false;
         _selectedFile = null;
+        _audioFileName = null;
         _fileSizeBytes = 0;
         _coverFileName = null;
         _coverPreview = null;
@@ -659,10 +840,7 @@ class _AdminScreenState extends State<AdminScreen>
 
   Future<void> _changeCoverFor(Song song) async {
     try {
-      final result = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['jpg', 'jpeg', 'png', 'webp'],
-      );
+      final result = await FilePicker.pickFiles(type: FileType.image);
       if (result.isEmpty) return;
       final file = result.first;
       Uint8List? imgBytes = await file.readAsBytes();

@@ -515,6 +515,7 @@ class SongTile extends StatelessWidget {
 
 class GradientHeaderCard extends StatelessWidget {
   final IconData icon;
+  final String? artUri;
   final String title;
   final String subtitle;
   final Widget? trailing;
@@ -522,6 +523,7 @@ class GradientHeaderCard extends StatelessWidget {
   const GradientHeaderCard(
       {super.key,
       required this.icon,
+      this.artUri,
       required this.title,
       required this.subtitle,
       this.trailing,
@@ -529,20 +531,29 @@ class GradientHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasArt = artUri != null && artUri!.trim().isNotEmpty;
     return Container(
       margin: margin,
       padding: const EdgeInsets.all(16),
       decoration: AppTheme.gradientBox(radius: AppTheme.rXl),
       child: Row(
         children: [
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.18),
-                borderRadius: BorderRadius.circular(16)),
-            child: Icon(icon, color: Colors.white, size: 30),
-          ),
+          hasArt
+              ? SongArt(
+                  artUri: artUri,
+                  size: 54,
+                  radius: 16,
+                  fallbackIcon: icon,
+                  iconSize: 30,
+                )
+              : Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.18),
+                      borderRadius: BorderRadius.circular(16)),
+                  child: Icon(icon, color: Colors.white, size: 30),
+                ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -577,6 +588,9 @@ class GradientHeaderCard extends StatelessWidget {
 class MenuCard extends StatelessWidget {
   final IconData icon;
   final Color? iconColor;
+  final String? artUri;
+  final bool showArt;
+  final bool circularArt;
   final String title;
   final String subtitle;
   final Widget? trailing;
@@ -585,6 +599,9 @@ class MenuCard extends StatelessWidget {
       {super.key,
       required this.icon,
       this.iconColor,
+      this.artUri,
+      this.showArt = false,
+      this.circularArt = false,
       required this.title,
       required this.subtitle,
       this.trailing,
@@ -592,21 +609,30 @@ class MenuCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final useSongArt = showArt || (artUri != null && artUri!.trim().isNotEmpty);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       decoration: AppTheme.softCard(context),
       child: ListTile(
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        leading: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: (iconColor ?? const Color(0xFF7C3AED)).withOpacity(0.14),
-            borderRadius: BorderRadius.circular(13),
-          ),
-          child: Icon(icon, color: iconColor ?? const Color(0xFFA78BFA)),
-        ),
+        leading: useSongArt
+            ? SongArt(
+                artUri: artUri,
+                size: 46,
+                radius: circularArt ? 23 : 13,
+                fallbackIcon: icon,
+                iconSize: 22,
+              )
+            : Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: (iconColor ?? const Color(0xFF7C3AED)).withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(icon, color: iconColor ?? const Color(0xFFA78BFA)),
+              ),
         title: Text(title,
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
         subtitle: Text(subtitle,

@@ -149,10 +149,10 @@ class PlayerController extends ChangeNotifier {
     final art = s.artUri;
     Uri? artUri;
     if (art != null && art.isNotEmpty) {
-      if (art.startsWith('/')) {
+      if (art.startsWith('/covers/') || art.startsWith('/songs/')) {
         // Ảnh online dạng đường dẫn tương đối: ghép với base URL backend.
         artUri = Uri.parse(resolveArtUrl(art));
-      } else if (art.startsWith('http')) {
+      } else if (art.startsWith('http://') || art.startsWith('https://')) {
         artUri = Uri.parse(art);
       } else {
         // Ảnh local (file): dùng URI file để notification/lockscreen hiển thị được.
